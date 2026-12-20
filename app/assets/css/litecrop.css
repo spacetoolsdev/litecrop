@@ -1,0 +1,26 @@
+@theme {
+    --color-litecrop-brand: #2680eb;
+    --color-litecrop-brand-hover: #1473e6;
+    --color-litecrop-crop: #10b981;
+    --color-litecrop-crop-hover: #059669;
+}
+
+.litecrop-checkerboard {
+    background-image: repeating-conic-gradient(#2a2a30 0% 25%, #1f1f23 0% 50%);
+    background-size: 16px 16px;
+}
+
+.light .litecrop-checkerboard {
+    background-image: repeating-conic-gradient(#e4e4e7 0% 25%, #ffffff 0% 50%);
+}
+
+.litecrop-number-input::-webkit-inner-spin-button,
+.litecrop-number-input::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.litecrop-number-input {
+    -moz-appearance: textfield;
+    appearance: textfield;
+}
