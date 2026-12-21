@@ -77,45 +77,39 @@ const onDrop = (event: DragEvent) => {
 
         <div v-if="hasImage"
             class="absolute bottom-3 left-3 z-30 flex items-center gap-1 rounded-lg border border-app-border bg-app-card/95 backdrop-blur p-1 shadow-lg">
-            <button type="button" @click="zoomOut"
-                :disabled="zoomMultiplier <= LITECROP_MIN_ZOOM_MULTIPLIER"
-                :aria-label="$t('litecrop.aria.zoomOut')"
-                :title="$t('litecrop.aria.zoomOut')"
-                class="inline-flex h-7 w-7 items-center justify-center rounded text-app-text-secondary hover:text-app-text hover:bg-app-bg transition-colors cursor-pointer disabled:opacity-35 disabled:pointer-events-none">
+            <LitecropUiButton variant="ghost" size="sm" square
+                :disabled="zoomMultiplier <= LITECROP_MIN_ZOOM_MULTIPLIER" :aria-label="$t('litecrop.aria.zoomOut')"
+                :title="$t('litecrop.aria.zoomOut')" @click="zoomOut">
                 <Icon name="tabler:minus" class="text-sm" aria-hidden="true" />
-            </button>
+            </LitecropUiButton>
 
-            <button type="button" @click="resetZoom"
-                :aria-label="$t('litecrop.aria.zoomFit')"
-                :title="$t('litecrop.aria.zoomFit')"
-                class="h-7 min-w-12 px-1.5 rounded font-mono text-[11px] text-app-text hover:bg-app-bg transition-colors cursor-pointer">
-                {{ $t('litecrop.workspace.zoomLabel', { percent: viewZoomPercent }) }}
-            </button>
+            <LitecropUiButton variant="ghost" size="sm" class="min-w-12 font-mono"
+                :aria-label="$t('litecrop.aria.zoomFit')" :title="$t('litecrop.aria.zoomFit')" @click="resetZoom">
+                <span class="text-app-text">
+                    {{ $t('litecrop.workspace.zoomLabel', { percent: viewZoomPercent }) }}
+                </span>
+            </LitecropUiButton>
 
-            <button type="button" @click="zoomIn"
-                :disabled="zoomMultiplier >= LITECROP_MAX_ZOOM_MULTIPLIER"
-                :aria-label="$t('litecrop.aria.zoomIn')"
-                :title="$t('litecrop.aria.zoomIn')"
-                class="inline-flex h-7 w-7 items-center justify-center rounded text-app-text-secondary hover:text-app-text hover:bg-app-bg transition-colors cursor-pointer disabled:opacity-35 disabled:pointer-events-none">
+            <LitecropUiButton variant="ghost" size="sm" square
+                :disabled="zoomMultiplier >= LITECROP_MAX_ZOOM_MULTIPLIER" :aria-label="$t('litecrop.aria.zoomIn')"
+                :title="$t('litecrop.aria.zoomIn')" @click="zoomIn">
                 <Icon name="tabler:plus" class="text-sm" aria-hidden="true" />
-            </button>
+            </LitecropUiButton>
 
             <div class="h-4 w-px bg-app-border mx-0.5" aria-hidden="true" />
 
-            <button type="button" @click="resetZoom"
-                :aria-label="$t('litecrop.aria.zoomFit')"
-                class="h-7 px-2 rounded text-[11px] font-medium text-app-text-secondary hover:text-app-text hover:bg-app-bg transition-colors cursor-pointer">
+            <LitecropUiButton variant="ghost" size="sm" :aria-label="$t('litecrop.aria.zoomFit')" @click="resetZoom">
                 {{ $t('litecrop.workspace.fitZoom') }}
-            </button>
+            </LitecropUiButton>
 
             <div class="h-4 w-px bg-app-border mx-0.5" aria-hidden="true" />
 
-            <button type="button" @click="clearImage"
-                :aria-label="$t('litecrop.aria.clearImage')"
-                :title="$t('litecrop.workspace.clearImage')"
-                class="inline-flex h-7 w-7 items-center justify-center rounded text-app-text-secondary hover:text-red-500 hover:bg-app-bg transition-colors cursor-pointer">
+            <LitecropUiButton variant="ghost" size="sm" square class="hover:text-red-500"
+                :aria-label="$t('litecrop.aria.clearImage')" :title="$t('litecrop.workspace.clearImage')"
+                @click="clearImage">
                 <Icon name="tabler:x" class="text-sm" aria-hidden="true" />
-            </button>
+            </LitecropUiButton>
         </div>
+
     </section>
 </template>

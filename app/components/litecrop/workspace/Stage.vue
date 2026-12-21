@@ -15,7 +15,7 @@ const {
     viewScale
 } = useLitecropState()
 
-const { activeAsset } = useLitecropImage()
+const { activeAsset, getRenderOptions } = useLitecropImage()
 
 const canvasRef = useTemplateRef<HTMLCanvasElement>('displayCanvas')
 let rafId: number | null = null
@@ -37,17 +37,7 @@ const drawFrame = () => {
         canvas.height = canvasHeight.value
     }
 
-    renderLitecropCanvas(canvas, {
-        canvasWidth: canvasWidth.value,
-        canvasHeight: canvasHeight.value,
-        bgType: bgType.value,
-        bgColor: bgColor.value,
-        image: activeAsset.value?.element ?? null,
-        imgX: imgX.value,
-        imgY: imgY.value,
-        imgWidth: imgWidth.value,
-        imgHeight: imgHeight.value
-    })
+    renderLitecropCanvas(canvas, getRenderOptions())
 }
 
 const scheduleDraw = () => {
@@ -73,8 +63,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div :style="stageStyle"
-        class="relative m-auto shrink-0 litecrop-checkerboard ring-1 ring-app-border shadow-2xl">
+    <div :style="stageStyle" class="relative m-auto shrink-0 litecrop-checkerboard ring-1 ring-app-border shadow-2xl">
         <canvas ref="displayCanvas" class="block w-full h-full pointer-events-none" />
 
         <div v-if="guideV" class="absolute top-0 bottom-0 left-1/2 w-px bg-fuchsia-500 pointer-events-none z-20"

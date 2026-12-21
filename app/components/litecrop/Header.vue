@@ -12,25 +12,12 @@ const {
 } = useLitecropState()
 
 const {
-    loadFile,
     setCropMode,
     exportImage
 } = useLitecropImage()
 
 const fileInputRef = useTemplateRef<HTMLInputElement>('fileInput')
-
-const openFilePicker = () => {
-    fileInputRef.value?.click()
-}
-
-const onFileChange = (event: Event) => {
-    const target = event.target as HTMLInputElement
-    const file = target.files?.[0]
-    if (file) {
-        loadFile(file, 'load')
-    }
-    target.value = ''
-}
+const { openFilePicker, onFileChange } = useLitecropFilePicker(fileInputRef)
 </script>
 
 <template>
@@ -55,43 +42,32 @@ const onFileChange = (event: Event) => {
             <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
                 <input ref="fileInput" type="file" accept="image/*" class="hidden" @change="onFileChange" />
 
-                <button type="button" :disabled="!hasImage" @click="setCropMode(!cropMode)"
-                    :aria-label="$t('litecrop.aria.cropTool')"
-                    :aria-pressed="cropMode"
-                    :title="$t('litecrop.aria.cropTool')"
-                    :class="[
-                        'inline-flex h-9 items-center justify-center gap-1.5 px-2.5 rounded-md border text-xs font-medium transition-colors duration-200 cursor-pointer select-none disabled:opacity-40 disabled:pointer-events-none',
-                        cropMode
-                            ? 'border-litecrop-crop bg-litecrop-crop/15 text-litecrop-crop'
-                            : 'border-app-border bg-app-bg hover:bg-app-card text-app-text'
-                    ]">
-                    <Icon name="tabler:crop" class="text-base text-litecrop-crop shrink-0"
-                        aria-hidden="true" />
+                <LitecropUiButton variant="outline" size="lg" tone="crop" :active="cropMode" :disabled="!hasImage"
+                    :aria-label="$t('litecrop.aria.cropTool')" :aria-pressed="cropMode"
+                    :title="$t('litecrop.aria.cropTool')" @click="setCropMode(!cropMode)">
+                    <Icon name="tabler:crop" class="text-base text-litecrop-crop shrink-0" aria-hidden="true" />
                     <span class="hidden md:inline">{{ $t('litecrop.header.crop') }}</span>
                     <kbd
                         class="hidden xl:inline-block rounded border border-app-border bg-app-card px-1 py-0.5 text-[10px] font-mono leading-none text-app-text-secondary">
                         C
                     </kbd>
-                </button>
+                </LitecropUiButton>
 
-                <button type="button" @click="openFilePicker"
-                    :aria-label="$t('litecrop.header.loadImage')"
-                    :title="$t('litecrop.header.loadImage')"
-                    class="inline-flex h-9 items-center justify-center gap-1.5 px-2.5 rounded-md border border-app-border bg-app-bg hover:bg-app-card text-xs font-medium text-app-text transition-colors duration-200 cursor-pointer select-none">
+                <LitecropUiButton variant="outline" size="lg" :aria-label="$t('litecrop.header.loadImage')"
+                    :title="$t('litecrop.header.loadImage')" @click="openFilePicker">
                     <Icon name="tabler:upload" class="text-base text-litecrop-brand shrink-0" aria-hidden="true" />
                     <span class="hidden md:inline">{{ $t('litecrop.header.loadImage') }}</span>
-                </button>
+                </LitecropUiButton>
 
-                <button type="button" :disabled="!hasImage || isExporting" @click="exportImage"
+                <LitecropUiButton variant="primary" size="lg" :disabled="!hasImage || isExporting"
                     :aria-label="`${$t('litecrop.header.export')} ${activeExportFormatMeta.label}`"
-                    :title="`${$t('litecrop.header.export')} ${activeExportFormatMeta.label}`"
-                    class="inline-flex h-9 items-center justify-center gap-1.5 px-2.5 sm:px-3 rounded-md bg-litecrop-brand hover:bg-litecrop-brand-hover text-xs font-medium text-white transition-colors duration-200 cursor-pointer select-none disabled:opacity-40 disabled:pointer-events-none">
+                    :title="`${$t('litecrop.header.export')} ${activeExportFormatMeta.label}`" @click="exportImage">
                     <Icon :name="isExporting ? 'tabler:loader-2' : 'tabler:download'"
                         :class="['text-base shrink-0', isExporting ? 'animate-spin' : '']" aria-hidden="true" />
                     <span class="hidden md:inline">
                         {{ $t('litecrop.header.export') }} {{ activeExportFormatMeta.label }}
                     </span>
-                </button>
+                </LitecropUiButton>
 
                 <div class="hidden sm:block h-5 w-px bg-app-border mx-0.5" aria-hidden="true" />
 

@@ -3,26 +3,13 @@ defineProps<{
     isDragging: boolean
 }>()
 
-const { loadFile } = useLitecropImage()
 const fileInputRef = useTemplateRef<HTMLInputElement>('fileInput')
-
-const openPicker = () => {
-    fileInputRef.value?.click()
-}
-
-const onFileChange = (event: Event) => {
-    const target = event.target as HTMLInputElement
-    const file = target.files?.[0]
-    if (file) {
-        loadFile(file, 'load')
-    }
-    target.value = ''
-}
+const { openFilePicker, onFileChange } = useLitecropFilePicker(fileInputRef)
 </script>
 
 <template>
     <div class="h-full w-full p-4 sm:p-8 flex items-center justify-center">
-        <button type="button" @click="openPicker" :class="[
+        <button type="button" @click="openFilePicker" :class="[
             'w-full h-full border border-dashed rounded-xl flex flex-col items-center justify-center gap-3 px-6 text-center cursor-pointer transition-colors duration-200',
             isDragging
                 ? 'border-litecrop-brand bg-litecrop-brand/10'
