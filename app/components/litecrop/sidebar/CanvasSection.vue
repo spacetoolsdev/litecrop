@@ -1,4 +1,6 @@
 <script setup lang="ts">
+const { t } = useI18n()
+
 const {
     canvasWidth,
     canvasHeight,
@@ -14,20 +16,6 @@ const {
     swapCanvasDimensions,
     scheduleSizeEstimate
 } = useLitecropImage()
-
-const draftWidth = ref(canvasWidth.value)
-const draftHeight = ref(canvasHeight.value)
-
-watch([canvasWidth, canvasHeight], ([nextW, nextH]) => {
-    draftWidth.value = nextW
-    draftHeight.value = nextH
-})
-
-const commitDimensions = () => {
-    applyCanvasDimensions(Number(draftWidth.value), Number(draftHeight.value))
-    draftWidth.value = canvasWidth.value
-    draftHeight.value = canvasHeight.value
-}
 
 const onToggleMatchOriginal = (event: Event) => {
     const target = event.target as HTMLInputElement
@@ -46,24 +34,65 @@ const selectSolidBg = (color: string) => {
 }
 
 const onColorInput = (event: Event) => {
-    const target = event.target as HTMLInputElement
-    selectSolidBg(target.value)
+    selectSolidBg((event.target as HTMLInputElement).value)
 }
+
+const normalizedBg = computed(() => bgColor.value.toLowerCase())
+
+const isCustomBg = computed(() => {
+    return bgType.value === 'color' && normalizedBg.value !== '#ffffff' && normalizedBg.value !== '#000000'
+})
+
+const dimensionFields = computed(() => [
+    {
+        key: 'width',
+        label: t('litecrop.sidebar.width'),
+        prefix: t('litecrop.sidebar.widthPrefix'),
+        value: canvasWidth.value,
+        onCommit: (value: number) => applyCanvasDimensions(value, canvasHeight.value)
+    },
+    {
+        key: 'height',
+        label: t('litecrop.sidebar.height'),
+        prefix: t('litecrop.sidebar.heightPrefix'),
+        value: canvasHeight.value,
+        onCommit: (value: number) => applyCanvasDimensions(canvasWidth.value, value)
+    }
+])
+
+const bgSwatches = computed(() => [
+    {
+        key: 'transparent',
+        ariaKey: 'litecrop.aria.bgTransparent',
+        active: bgType.value === 'transparent',
+        swatchClass: 'litecrop-checkerboard',
+        onClick: selectTransparentBg
+    },
+    {
+        key: 'white',
+        ariaKey: 'litecrop.aria.bgWhite',
+        active: bgType.value === 'color' && normalizedBg.value === '#ffffff',
+        swatchClass: 'bg-white',
+        onClick: () => selectSolidBg('#ffffff')
+    },
+    {
+        key: 'black',
+        ariaKey: 'litecrop.aria.bgBlack',
+        active: bgType.value === 'color' && normalizedBg.value === '#000000',
+        swatchClass: 'bg-black',
+        onClick: () => selectSolidBg('#000000')
+    }
+])
 </script>
 
 <template>
-    <section class="p-4 border-b border-app-border space-y-3">
-        <div class="flex items-center justify-between">
-            <h2 class="text-[11px] font-semibold uppercase tracking-wider text-app-text-secondary">
-                {{ $t('litecrop.sidebar.canvasTitle') }}
-            </h2>
-            <button type="button" @click="swapCanvasDimensions"
-                :title="$t('litecrop.aria.swapDimensions')"
-                :aria-label="$t('litecrop.aria.swapDimensions')"
-                class="inline-flex h-7 w-7 items-center justify-center rounded text-app-text-secondary hover:text-app-text hover:bg-app-card transition-colors cursor-pointer">
+    <LitecropUiSidebarSection :title="$t('litecrop.sidebar.canvasTitle')">
+        <template #actions>
+            <LitecropUiButton variant="ghost" size="sm" square :title="$t('litecrop.aria.swapDimensions')"
+                :aria-label="$t('litecrop.aria.swapDimensions')" @click="swapCanvasDimensions">
                 <Icon name="tabler:arrows-exchange" class="text-base" aria-hidden="true" />
-            </button>
-        </div>
+            </LitecropUiButton>
+        </template>
 
         <label
             class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-md bg-app-card/50 border border-app-border hover:border-litecrop-brand/60 cursor-pointer transition-colors">
@@ -75,35 +104,9 @@ const onColorInput = (event: Event) => {
         </label>
 
         <div class="grid grid-cols-2 gap-2.5">
-            <div>
-                <label class="block text-[11px] text-app-text-secondary mb-1">
-                    {{ $t('litecrop.sidebar.width') }}
-                </label>
-                <div class="relative flex items-center">
-                    <span class="absolute left-2.5 text-[11px] font-mono text-app-text-secondary pointer-events-none">
-                        {{ $t('litecrop.sidebar.widthPrefix') }}
-                    </span>
-                    <input type="number" v-model.number="draftWidth"
-                        :min="LITECROP_MIN_CANVAS_SIZE" :max="LITECROP_MAX_CANVAS_SIZE"
-                        @change="commitDimensions" @keydown.enter.prevent="commitDimensions"
-                        class="litecrop-number-input w-full bg-code-editor border border-app-border focus:border-litecrop-brand rounded-md pl-7 pr-2 py-1.5 text-xs font-mono text-app-text outline-none transition-colors" />
-                </div>
-            </div>
-
-            <div>
-                <label class="block text-[11px] text-app-text-secondary mb-1">
-                    {{ $t('litecrop.sidebar.height') }}
-                </label>
-                <div class="relative flex items-center">
-                    <span class="absolute left-2.5 text-[11px] font-mono text-app-text-secondary pointer-events-none">
-                        {{ $t('litecrop.sidebar.heightPrefix') }}
-                    </span>
-                    <input type="number" v-model.number="draftHeight"
-                        :min="LITECROP_MIN_CANVAS_SIZE" :max="LITECROP_MAX_CANVAS_SIZE"
-                        @change="commitDimensions" @keydown.enter.prevent="commitDimensions"
-                        class="litecrop-number-input w-full bg-code-editor border border-app-border focus:border-litecrop-brand rounded-md pl-7 pr-2 py-1.5 text-xs font-mono text-app-text outline-none transition-colors" />
-                </div>
-            </div>
+            <LitecropUiNumberInput v-for="field in dimensionFields" :key="field.key" :label="field.label"
+                :prefix="field.prefix" :model-value="field.value" :min="LITECROP_MIN_CANVAS_SIZE"
+                :max="LITECROP_MAX_CANVAS_SIZE" @commit="field.onCommit" />
         </div>
 
         <div class="space-y-1.5">
@@ -111,18 +114,12 @@ const onColorInput = (event: Event) => {
                 {{ $t('litecrop.sidebar.presetsTitle') }}
             </span>
             <div class="grid grid-cols-5 gap-1">
-                <button v-for="preset in LITECROP_CANVAS_PRESETS" :key="preset.id" type="button"
-                    @click="applyCanvasPreset(preset.width, preset.height)"
-                    :title="$t(preset.labelKey)"
-                    :aria-label="$t(preset.labelKey)"
-                    :class="[
-                        'h-7 rounded border text-[11px] font-mono transition-colors cursor-pointer',
-                        canvasWidth === preset.width && canvasHeight === preset.height
-                            ? 'border-litecrop-brand bg-litecrop-brand/15 text-litecrop-brand font-medium'
-                            : 'border-app-border bg-app-card/50 hover:bg-app-card text-app-text-secondary hover:text-app-text'
-                    ]">
+                <LitecropUiButton v-for="preset in LITECROP_CANVAS_PRESETS" :key="preset.id" size="sm" block
+                    class="font-mono" :active="canvasWidth === preset.width && canvasHeight === preset.height"
+                    :title="$t(preset.labelKey)" :aria-label="$t(preset.labelKey)"
+                    @click="applyCanvasPreset(preset.width, preset.height)">
                     {{ preset.ratioLabel }}
-                </button>
+                </LitecropUiButton>
             </div>
         </div>
 
@@ -132,49 +129,24 @@ const onColorInput = (event: Event) => {
             </span>
 
             <div class="flex items-center gap-1.5">
-                <button type="button" @click="selectTransparentBg"
-                    :title="$t('litecrop.aria.bgTransparent')"
-                    :aria-label="$t('litecrop.aria.bgTransparent')"
-                    :class="[
-                        'w-6 h-6 rounded border litecrop-checkerboard transition-colors cursor-pointer',
-                        bgType === 'transparent' ? 'border-litecrop-brand ring-1 ring-litecrop-brand' : 'border-app-border'
+                <button v-for="swatch in bgSwatches" :key="swatch.key" type="button" :title="$t(swatch.ariaKey)"
+                    :aria-label="$t(swatch.ariaKey)" @click="swatch.onClick" :class="[
+                        'w-6 h-6 rounded border transition-colors cursor-pointer',
+                        swatch.swatchClass,
+                        swatch.active ? 'border-litecrop-brand ring-1 ring-litecrop-brand' : 'border-app-border'
                     ]" />
 
-                <button type="button" @click="selectSolidBg('#ffffff')"
-                    :title="$t('litecrop.aria.bgWhite')"
-                    :aria-label="$t('litecrop.aria.bgWhite')"
-                    :class="[
-                        'w-6 h-6 rounded border bg-white transition-colors cursor-pointer',
-                        bgType === 'color' && bgColor.toLowerCase() === '#ffffff'
-                            ? 'border-litecrop-brand ring-1 ring-litecrop-brand'
-                            : 'border-app-border'
-                    ]" />
-
-                <button type="button" @click="selectSolidBg('#000000')"
-                    :title="$t('litecrop.aria.bgBlack')"
-                    :aria-label="$t('litecrop.aria.bgBlack')"
-                    :class="[
-                        'w-6 h-6 rounded border bg-black transition-colors cursor-pointer',
-                        bgType === 'color' && bgColor.toLowerCase() === '#000000'
-                            ? 'border-litecrop-brand ring-1 ring-litecrop-brand'
-                            : 'border-app-border'
-                    ]" />
-
-                <label :title="$t('litecrop.aria.bgCustom')"
-                    :aria-label="$t('litecrop.aria.bgCustom')"
-                    :class="[
-                        'relative w-6 h-6 rounded border overflow-hidden cursor-pointer flex items-center justify-center transition-colors',
-                        bgType === 'color' && bgColor.toLowerCase() !== '#ffffff' && bgColor.toLowerCase() !== '#000000'
-                            ? 'border-litecrop-brand ring-1 ring-litecrop-brand'
-                            : 'border-app-border bg-app-card'
-                    ]">
+                <label :title="$t('litecrop.aria.bgCustom')" :aria-label="$t('litecrop.aria.bgCustom')" :class="[
+                    'relative w-6 h-6 rounded border overflow-hidden cursor-pointer flex items-center justify-center transition-colors',
+                    isCustomBg ? 'border-litecrop-brand ring-1 ring-litecrop-brand' : 'border-app-border bg-app-card'
+                ]">
                     <input type="color" :value="bgColor" @input="onColorInput"
                         class="opacity-0 absolute inset-0 w-full h-full cursor-pointer" />
-                    <span v-if="bgType === 'color' && bgColor.toLowerCase() !== '#ffffff' && bgColor.toLowerCase() !== '#000000'"
-                        class="w-full h-full block" :style="{ backgroundColor: bgColor }" />
-                    <Icon v-else name="tabler:color-picker" class="text-xs text-app-text-secondary" aria-hidden="true" />
+                    <span v-if="isCustomBg" class="w-full h-full block" :style="{ backgroundColor: bgColor }" />
+                    <Icon v-else name="tabler:color-picker" class="text-xs text-app-text-secondary"
+                        aria-hidden="true" />
                 </label>
             </div>
         </div>
-    </section>
+    </LitecropUiSidebarSection>
 </template>

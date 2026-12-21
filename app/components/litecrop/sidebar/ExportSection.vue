@@ -27,26 +27,17 @@ watch(exportQuality, () => {
 </script>
 
 <template>
-    <section class="p-4 space-y-3">
-        <h2 class="text-[11px] font-semibold uppercase tracking-wider text-app-text-secondary">
-            {{ $t('litecrop.sidebar.exportTitle') }}
-        </h2>
-
+    <LitecropUiSidebarSection :title="$t('litecrop.sidebar.exportTitle')" borderless>
         <div class="space-y-1.5">
             <span class="block text-[11px] text-app-text-secondary">
                 {{ $t('litecrop.sidebar.format') }}
             </span>
             <div class="grid grid-cols-3 gap-1 bg-code-editor p-1 rounded-md border border-app-border">
-                <button v-for="item in LITECROP_EXPORT_FORMATS" :key="item.value" type="button"
-                    @click="exportFormat = item.value"
-                    :class="[
-                        'h-7 rounded text-xs font-medium transition-colors cursor-pointer',
-                        exportFormat === item.value
-                            ? 'bg-litecrop-brand text-white'
-                            : 'text-app-text-secondary hover:text-app-text hover:bg-app-card'
-                    ]">
+                <LitecropUiButton v-for="item in LITECROP_EXPORT_FORMATS" :key="item.value"
+                    :variant="exportFormat === item.value ? 'primary' : 'ghost'" size="sm" block
+                    @click="exportFormat = item.value">
                     {{ item.label }}
-                </button>
+                </LitecropUiButton>
             </div>
         </div>
 
@@ -76,19 +67,18 @@ watch(exportQuality, () => {
         </div>
 
         <div class="flex flex-col gap-2 pt-1">
-            <button type="button" :disabled="!hasImage" @click="copyImageToClipboard"
-                class="w-full h-9 px-3 rounded-md border border-app-border bg-app-card/60 hover:bg-app-card text-xs font-medium text-app-text flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none">
+            <LitecropUiButton size="lg" block :disabled="!hasImage" @click="copyImageToClipboard">
                 <Icon :name="copiedImage ? 'tabler:check' : 'tabler:copy'"
                     :class="['text-base', copiedImage ? 'text-litecrop-crop' : '']" aria-hidden="true" />
                 <span>{{ copiedImage ? $t('litecrop.sidebar.copied') : $t('litecrop.sidebar.copyPng') }}</span>
-            </button>
+            </LitecropUiButton>
 
-            <button type="button" :disabled="!hasImage || isExporting" @click="exportImage"
-                class="w-full h-9 px-3 rounded-md bg-litecrop-brand hover:bg-litecrop-brand-hover text-xs font-medium text-white flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none">
+            <LitecropUiButton variant="primary" size="lg" block :disabled="!hasImage || isExporting"
+                @click="exportImage">
                 <Icon :name="isExporting ? 'tabler:loader-2' : 'tabler:download'"
                     :class="['text-base', isExporting ? 'animate-spin' : '']" aria-hidden="true" />
                 <span>{{ $t('litecrop.sidebar.download', { format: activeExportFormatMeta.label }) }}</span>
-            </button>
+            </LitecropUiButton>
         </div>
-    </section>
+    </LitecropUiSidebarSection>
 </template>

@@ -18,35 +18,26 @@ const verticalActions: Array<{ align: LitecropAlignType; icon: string; ariaKey: 
 </script>
 
 <template>
-    <section class="p-4 border-b border-app-border space-y-2.5">
-        <h2 class="text-[11px] font-semibold uppercase tracking-wider text-app-text-secondary">
-            {{ $t('litecrop.sidebar.alignTitle') }}
-        </h2>
-
+    <LitecropUiSidebarSection :title="$t('litecrop.sidebar.alignTitle')">
         <div class="grid grid-cols-7 gap-1 bg-code-editor p-1 rounded-md border border-app-border">
-            <button v-for="action in horizontalActions" :key="action.align" type="button"
-                :disabled="!hasImage" @click="alignImage(action.align)"
-                :title="$t(action.ariaKey)"
-                :aria-label="$t(action.ariaKey)"
-                class="h-7 rounded hover:bg-app-card text-app-text flex items-center justify-center transition-colors cursor-pointer disabled:opacity-30 disabled:pointer-events-none">
+            <LitecropUiButton v-for="action in horizontalActions" :key="action.align" variant="ghost" size="sm" block
+                :disabled="!hasImage" :title="$t(action.ariaKey)" :aria-label="$t(action.ariaKey)"
+                @click="alignImage(action.align)">
                 <Icon :name="action.icon" class="text-base" aria-hidden="true" />
-            </button>
+            </LitecropUiButton>
 
             <div class="w-px bg-app-border my-1 mx-auto" aria-hidden="true" />
 
-            <button v-for="action in verticalActions" :key="action.align" type="button"
-                :disabled="!hasImage" @click="alignImage(action.align)"
-                :title="$t(action.ariaKey)"
-                :aria-label="$t(action.ariaKey)"
-                class="h-7 rounded hover:bg-app-card text-app-text flex items-center justify-center transition-colors cursor-pointer disabled:opacity-30 disabled:pointer-events-none">
+            <LitecropUiButton v-for="action in verticalActions" :key="action.align" variant="ghost" size="sm" block
+                :disabled="!hasImage" :title="$t(action.ariaKey)" :aria-label="$t(action.ariaKey)"
+                @click="alignImage(action.align)">
                 <Icon :name="action.icon" class="text-base" aria-hidden="true" />
-            </button>
+            </LitecropUiButton>
         </div>
 
-        <button type="button" :disabled="!hasImage" @click="alignImage('center-both')"
-            class="w-full h-8 px-3 rounded-md border border-app-border bg-app-card/60 hover:bg-app-card text-xs font-medium text-app-text flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none">
+        <LitecropUiButton size="md" block :disabled="!hasImage" @click="alignImage('center-both')">
             <Icon name="tabler:focus-centered" class="text-base text-litecrop-brand" aria-hidden="true" />
             <span>{{ $t('litecrop.sidebar.centerBoth') }}</span>
-        </button>
-    </section>
+        </LitecropUiButton>
+    </LitecropUiSidebarSection>
 </template>

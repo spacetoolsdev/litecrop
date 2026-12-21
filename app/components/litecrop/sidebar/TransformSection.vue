@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { LitecropTransformMode } from '../../../types/litecrop'
+
 const {
     hasImage,
     cropMode,
@@ -16,100 +18,64 @@ const {
     redo,
     restoreOriginal
 } = useLitecropImage()
+
+const transformActions: Array<{ mode: LitecropTransformMode; icon: string; labelKey: string }> = [
+    { mode: 'rotate-ccw', icon: 'tabler:rotate-2', labelKey: 'litecrop.sidebar.rotateLeft' },
+    { mode: 'rotate-cw', icon: 'tabler:rotate-clockwise-2', labelKey: 'litecrop.sidebar.rotateRight' },
+    { mode: 'flip-h', icon: 'tabler:flip-horizontal', labelKey: 'litecrop.sidebar.flipH' },
+    { mode: 'flip-v', icon: 'tabler:flip-vertical', labelKey: 'litecrop.sidebar.flipV' }
+]
 </script>
 
 <template>
-    <section class="p-4 border-b border-app-border space-y-3">
-        <div class="flex items-center justify-between gap-2">
-            <h2 class="text-[11px] font-semibold uppercase tracking-wider text-app-text-secondary">
-                {{ $t('litecrop.sidebar.transformTitle') }}
-            </h2>
-
+    <LitecropUiSidebarSection :title="$t('litecrop.sidebar.transformTitle')">
+        <template #actions>
             <div class="flex items-center gap-1">
-                <button type="button" :disabled="!canUndo" @click="undo"
-                    :title="$t('litecrop.sidebar.undo')"
-                    :aria-label="$t('litecrop.sidebar.undo')"
-                    class="inline-flex h-6 w-6 items-center justify-center rounded border border-app-border bg-app-card/50 hover:bg-app-card text-app-text transition-colors cursor-pointer disabled:opacity-35 disabled:pointer-events-none">
+                <LitecropUiButton size="xs" square :disabled="!canUndo" :title="$t('litecrop.sidebar.undo')"
+                    :aria-label="$t('litecrop.sidebar.undo')" @click="undo">
                     <Icon name="tabler:arrow-back-up" class="text-sm" aria-hidden="true" />
-                </button>
-                <button type="button" :disabled="!canRedo" @click="redo"
-                    :title="$t('litecrop.sidebar.redo')"
-                    :aria-label="$t('litecrop.sidebar.redo')"
-                    class="inline-flex h-6 w-6 items-center justify-center rounded border border-app-border bg-app-card/50 hover:bg-app-card text-app-text transition-colors cursor-pointer disabled:opacity-35 disabled:pointer-events-none">
+                </LitecropUiButton>
+                <LitecropUiButton size="xs" square :disabled="!canRedo" :title="$t('litecrop.sidebar.redo')"
+                    :aria-label="$t('litecrop.sidebar.redo')" @click="redo">
                     <Icon name="tabler:arrow-forward-up" class="text-sm" aria-hidden="true" />
-                </button>
+                </LitecropUiButton>
             </div>
-        </div>
+        </template>
 
-        <button type="button" :disabled="!hasImage" @click="setCropMode(!cropMode)"
-            :aria-label="$t('litecrop.aria.cropTool')"
-            :aria-pressed="cropMode"
-            :class="[
-                'w-full h-8 px-3 rounded-md border text-xs font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none',
-                cropMode
-                    ? 'border-litecrop-crop bg-litecrop-crop/15 text-litecrop-crop'
-                    : 'border-app-border bg-app-card/60 hover:bg-app-card text-app-text'
-            ]">
+        <LitecropUiButton size="md" block tone="crop" :active="cropMode" :disabled="!hasImage"
+            :aria-label="$t('litecrop.aria.cropTool')" :aria-pressed="cropMode" @click="setCropMode(!cropMode)">
             <Icon name="tabler:crop" class="text-base text-litecrop-crop" aria-hidden="true" />
             <span>{{ $t('litecrop.header.crop') }}</span>
             <kbd
                 class="ml-auto rounded border border-app-border bg-app-bg px-1 py-0.5 text-[10px] font-mono leading-none text-app-text-secondary">
                 C
             </kbd>
-        </button>
+        </LitecropUiButton>
 
         <div class="space-y-1.5">
             <span class="block text-[11px] text-app-text-secondary">
                 {{ $t('litecrop.crop.ratioTitle') }}
             </span>
             <div class="flex flex-wrap gap-1">
-                <button v-for="ratio in LITECROP_CROP_RATIOS" :key="ratio.key" type="button"
-                    :disabled="!hasImage" @click="setCropRatio(ratio.key)"
-                    :class="[
-                        'px-2 h-6 rounded border text-[11px] font-mono transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none',
-                        cropRatioKey === ratio.key
-                            ? 'border-litecrop-crop bg-litecrop-crop/15 text-litecrop-crop font-medium'
-                            : 'border-app-border bg-app-card/50 hover:bg-app-card text-app-text-secondary hover:text-app-text'
-                    ]">
-                    {{ ratio.labelKey ? $t(ratio.labelKey) : ratio.label }}
-                </button>
+                <LitecropUiButton v-for="ratio in LITECROP_CROP_RATIOS" :key="ratio.key" size="xs" tone="crop"
+                    class="font-mono" :disabled="!hasImage" :active="cropRatioKey === ratio.key"
+                    @click="setCropRatio(ratio.key)">
+                    {{ ratio.labelKey ? $t(ratio.labelKey) : ratio.key }}
+                </LitecropUiButton>
             </div>
         </div>
 
         <div class="grid grid-cols-4 gap-1.5">
-            <button type="button" :disabled="!hasImage" @click="transformImage('rotate-ccw')"
-                :title="$t('litecrop.sidebar.rotateLeft')"
-                :aria-label="$t('litecrop.sidebar.rotateLeft')"
-                class="h-8 rounded-md border border-app-border bg-app-card/50 hover:bg-app-card text-app-text flex items-center justify-center transition-colors cursor-pointer disabled:opacity-35 disabled:pointer-events-none">
-                <Icon name="tabler:rotate-2" class="text-base" aria-hidden="true" />
-            </button>
-
-            <button type="button" :disabled="!hasImage" @click="transformImage('rotate-cw')"
-                :title="$t('litecrop.sidebar.rotateRight')"
-                :aria-label="$t('litecrop.sidebar.rotateRight')"
-                class="h-8 rounded-md border border-app-border bg-app-card/50 hover:bg-app-card text-app-text flex items-center justify-center transition-colors cursor-pointer disabled:opacity-35 disabled:pointer-events-none">
-                <Icon name="tabler:rotate-clockwise-2" class="text-base" aria-hidden="true" />
-            </button>
-
-            <button type="button" :disabled="!hasImage" @click="transformImage('flip-h')"
-                :title="$t('litecrop.sidebar.flipH')"
-                :aria-label="$t('litecrop.sidebar.flipH')"
-                class="h-8 rounded-md border border-app-border bg-app-card/50 hover:bg-app-card text-app-text flex items-center justify-center transition-colors cursor-pointer disabled:opacity-35 disabled:pointer-events-none">
-                <Icon name="tabler:flip-horizontal" class="text-base" aria-hidden="true" />
-            </button>
-
-            <button type="button" :disabled="!hasImage" @click="transformImage('flip-v')"
-                :title="$t('litecrop.sidebar.flipV')"
-                :aria-label="$t('litecrop.sidebar.flipV')"
-                class="h-8 rounded-md border border-app-border bg-app-card/50 hover:bg-app-card text-app-text flex items-center justify-center transition-colors cursor-pointer disabled:opacity-35 disabled:pointer-events-none">
-                <Icon name="tabler:flip-vertical" class="text-base" aria-hidden="true" />
-            </button>
+            <LitecropUiButton v-for="action in transformActions" :key="action.mode" size="md" block
+                :disabled="!hasImage" :title="$t(action.labelKey)" :aria-label="$t(action.labelKey)"
+                @click="transformImage(action.mode)">
+                <Icon :name="action.icon" class="text-base" aria-hidden="true" />
+            </LitecropUiButton>
         </div>
 
-        <button v-if="isModified && hasImage" type="button" @click="restoreOriginal"
-            class="w-full h-7 rounded-md border border-litecrop-crop/40 bg-litecrop-crop/10 hover:bg-litecrop-crop/20 text-[11px] font-medium text-litecrop-crop flex items-center justify-center gap-1.5 transition-colors cursor-pointer">
+        <LitecropUiButton v-if="isModified && hasImage" variant="crop-soft" size="sm" block @click="restoreOriginal">
             <Icon name="tabler:restore" class="text-sm" aria-hidden="true" />
             <span>{{ $t('litecrop.sidebar.restoreOriginal') }}</span>
-        </button>
-    </section>
+        </LitecropUiButton>
+    </LitecropUiSidebarSection>
 </template>
