@@ -1,4 +1,9 @@
-import { clampLitecrop } from '../utils/litecropGeometry'
+const ARROW_DELTAS: Record<string, [number, number]> = {
+    ArrowLeft: [-1, 0],
+    ArrowRight: [1, 0],
+    ArrowUp: [0, -1],
+    ArrowDown: [0, 1]
+}
 
 export const useLitecropShortcuts = () => {
     const state = useLitecropState()
@@ -15,26 +20,18 @@ export const useLitecropShortcuts = () => {
         const clipboardData = event.clipboardData
         if (!clipboardData) return
 
-        if (clipboardData.files && clipboardData.files.length > 0) {
-            const imageFile = Array.from(clipboardData.files).find(file => file.type.startsWith('image/'))
-            if (imageFile) {
-                event.preventDefault()
-                loadFile(imageFile, 'paste')
-                return
-            }
+        const imageFile = Array.from(clipboardData.files ?? []).find(file => file.type.startsWith('image/'))
+        if (imageFile) {
+            event.preventDefault()
+            loadFile(imageFile, 'paste')
+            return
         }
 
-        if (clipboardData.items) {
-            for (const item of Array.from(clipboardData.items)) {
-                if (item.type.startsWith('image/')) {
-                    const blob = item.getAsFile()
-                    if (blob) {
-                        event.preventDefault()
-                        loadFile(blob, 'paste')
-                        return
-                    }
-                }
-            }
+        const imageItem = Array.from(clipboardData.items ?? []).find(item => item.type.startsWith('image/'))
+        const blob = imageItem?.getAsFile()
+        if (blob) {
+            event.preventDefault()
+            loadFile(blob, 'paste')
         }
     }
 
@@ -47,7 +44,7 @@ export const useLitecropShortcuts = () => {
 
         if (hasModifier && !isInputFocused) {
             const key = event.key.toLowerCase()
-            if (key === 'z' && event.shiftKey) {
+            if ((key === 'z' && event.shiftKey) || key === 'y') {
                 event.preventDefault()
                 redo()
                 return
@@ -55,11 +52,6 @@ export const useLitecropShortcuts = () => {
             if (key === 'z') {
                 event.preventDefault()
                 undo()
-                return
-            }
-            if (key === 'y') {
-                event.preventDefault()
-                redo()
                 return
             }
         }
@@ -72,11 +64,8 @@ export const useLitecropShortcuts = () => {
 
         if (event.key === 'Escape' && state.cropMode.value) {
             event.preventDefault()
-            if (state.cropRect.value) {
-                state.cropRect.value = null
-            } else {
-                setCropMode(false)
-            }
+            if (state.cropRect.value) state.cropRect.value = null
+            else setCropMode(false)
             return
         }
 
@@ -88,15 +77,13 @@ export const useLitecropShortcuts = () => {
             return
         }
 
-        const step = event.shiftKey ? 10 : 1
-        const isArrow =
-            event.key === 'ArrowLeft' ||
-            event.key === 'ArrowRight' ||
-            event.key === 'ArrowUp' ||
-            event.key === 'ArrowDown'
-
-        if (!isArrow) return
+        const delta = ARROW_DELTAS[event.key]
+        if (!delta) return
         event.preventDefault()
+
+        const step = event.shiftKey ? 10 : 1
+        const dx = delta[0] * step
+        const dy = delta[1] * step
 
         if (state.cropMode.value && state.cropRect.value) {
             const bounds = state.visibleBounds.value
@@ -104,26 +91,16 @@ export const useLitecropShortcuts = () => {
             const maxLeft = Math.max(bounds.left, bounds.right - current.w)
             const maxTop = Math.max(bounds.top, bounds.bottom - current.h)
 
-            let nextX = current.x
-            let nextY = current.y
-
-            if (event.key === 'ArrowLeft') nextX -= step
-            if (event.key === 'ArrowRight') nextX += step
-            if (event.key === 'ArrowUp') nextY -= step
-            if (event.key === 'ArrowDown') nextY += step
-
             state.cropRect.value = {
                 ...current,
-                x: Math.round(clampLitecrop(nextX, bounds.left, maxLeft)),
-                y: Math.round(clampLitecrop(nextY, bounds.top, maxTop))
+                x: Math.round(clampLitecrop(current.x + dx, bounds.left, maxLeft)),
+                y: Math.round(clampLitecrop(current.y + dy, bounds.top, maxTop))
             }
             return
         }
 
-        if (event.key === 'ArrowLeft') state.imgX.value -= step
-        if (event.key === 'ArrowRight') state.imgX.value += step
-        if (event.key === 'ArrowUp') state.imgY.value -= step
-        if (event.key === 'ArrowDown') state.imgY.value += step
+        state.imgX.value += dx
+        state.imgY.value += dy
         scheduleSizeEstimate()
     }
 

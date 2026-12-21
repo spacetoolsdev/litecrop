@@ -9,15 +9,8 @@ export const useLitecropToast = () => {
         type: 'info'
     }))
 
-    const hideToast = () => {
-        if (toastTimer) {
-            clearTimeout(toastTimer)
-            toastTimer = null
-        }
-        toast.value.visible = false
-    }
-
     const showToast = (
+
         message: string,
         type: LitecropToastType = 'info',
         duration = 2600
@@ -39,7 +32,6 @@ export const useLitecropToast = () => {
 
     return {
         toast,
-        showToast,
-        hideToast
+        showToast
     }
 }

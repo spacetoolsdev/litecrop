@@ -4,14 +4,6 @@ import type {
     LitecropExportFormat,
     LitecropRect
 } from '../types/litecrop'
-import {
-    LITECROP_CROP_RATIOS,
-    LITECROP_DEFAULT_CANVAS_HEIGHT,
-    LITECROP_DEFAULT_CANVAS_WIDTH,
-    LITECROP_DEFAULT_EXPORT_QUALITY,
-    LITECROP_EXPORT_FORMATS
-} from '../utils/litecropConstants'
-import { getLitecropVisibleBounds } from '../utils/litecropGeometry'
 
 export const useLitecropState = () => {
     const canvasWidth = useState<number>('litecrop-canvas-width', () => LITECROP_DEFAULT_CANVAS_WIDTH)
@@ -65,8 +57,21 @@ export const useLitecropState = () => {
         return LITECROP_CROP_RATIOS.find(item => item.key === cropRatioKey.value)?.value ?? null
     })
 
-    const activeExportFormatMeta = computed(() => {
-        return LITECROP_EXPORT_FORMATS.find(item => item.value === exportFormat.value) ?? LITECROP_EXPORT_FORMATS[0]!
+    const activeExportFormatMeta = computed(() => getLitecropFormatMeta(exportFormat.value))
+
+    const hasValidCropSelection = computed(() => {
+        return !!cropRect.value && cropRect.value.w >= 2 && cropRect.value.h >= 2
+    })
+
+    const cropOutputSize = computed(() => {
+        if (!cropRect.value) return null
+        return getLitecropCropOutputSize(
+            cropRect.value,
+            imgWidth.value,
+            imgHeight.value,
+            naturalWidth.value,
+            naturalHeight.value
+        )
     })
 
     const visibleBounds = computed(() => {
@@ -122,6 +127,8 @@ export const useLitecropState = () => {
         currentScalePercent,
         activeCropRatio,
         activeExportFormatMeta,
+        hasValidCropSelection,
+        cropOutputSize,
         visibleBounds,
         canUndo,
         canRedo

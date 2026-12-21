@@ -4,32 +4,11 @@ import type {
     LitecropFitMode,
     LitecropHistorySnapshot,
     LitecropImageAsset,
+    LitecropRect,
     LitecropTransformMode
 } from '../types/litecrop'
-import {
-    LITECROP_CROP_RATIOS,
-    LITECROP_MAX_CANVAS_SIZE,
-    LITECROP_MAX_HISTORY_STEPS,
-    LITECROP_MIN_CANVAS_SIZE,
-    LITECROP_MIN_IMAGE_SIZE
-} from '../utils/litecropConstants'
-import {
-    calculateLitecropAlignedPosition,
-    calculateLitecropFitDimensions,
-    calculateLitecropSourceRect,
-    clampLitecrop,
-    fitCropRectToRatio
-} from '../utils/litecropGeometry'
-import {
-    buildLitecropFilename,
-    createLitecropCroppedBlob,
-    createLitecropTransformedBlob,
-    exportLitecropBlob,
-    formatLitecropBytes,
-    loadLitecropImage
-} from '../utils/litecropCanvas'
 
-// Objetos de navegador ficam fora do useState para evitar erro de serializacao no SSR
+// Objetos de navegador ficam fora do useState para evitar erro de serialização no SSR
 const originalAsset = shallowRef<LitecropImageAsset | null>(null)
 const activeAsset = shallowRef<LitecropImageAsset | null>(null)
 let originalBlob: Blob | null = null
@@ -38,7 +17,7 @@ let estimateTimer: ReturnType<typeof setTimeout> | null = null
 let copiedTimer: ReturnType<typeof setTimeout> | null = null
 let estimateSeq = 0
 
-// Limite de ~25 MP para evitar travar a interface com re-encode automatico
+// Limite de ~25 MP para evitar travar a interface com re-encode automático
 const AUTO_ESTIMATE_MAX_PIXELS = 25_000_000
 
 const revokeIfUnused = (url?: string | null) => {
@@ -52,6 +31,65 @@ export const useLitecropImage = () => {
     const { t } = useI18n()
     const { showToast } = useLitecropToast()
     const state = useLitecropState()
+
+    const getRenderOptions = (image: HTMLImageElement | null = activeAsset.value?.element ?? null) => ({
+        canvasWidth: state.canvasWidth.value,
+        canvasHeight: state.canvasHeight.value,
+        bgType: state.bgType.value,
+        bgColor: state.bgColor.value,
+        image,
+        imgX: state.imgX.value,
+        imgY: state.imgY.value,
+        imgWidth: state.imgWidth.value,
+        imgHeight: state.imgHeight.value
+    })
+
+    const placeImageOnCanvas = (width: number, height: number, customRect?: LitecropRect) => {
+        if (state.matchImageSize.value) {
+            state.canvasWidth.value = width
+            state.canvasHeight.value = height
+            state.imgWidth.value = width
+            state.imgHeight.value = height
+            state.imgX.value = 0
+            state.imgY.value = 0
+            return
+        }
+
+        const nextW = customRect ? customRect.w : width
+        const nextH = customRect ? customRect.h : height
+        state.imgWidth.value = nextW
+        state.imgHeight.value = nextH
+        state.imgX.value = customRect
+            ? Math.round(customRect.x)
+            : Math.round((state.canvasWidth.value - nextW) / 2)
+        state.imgY.value = customRect
+            ? Math.round(customRect.y)
+            : Math.round((state.canvasHeight.value - nextH) / 2)
+    }
+
+    const setActiveAssetFromBlob = async (blob: Blob, width: number, height: number): Promise<boolean> => {
+        const nextUrl = URL.createObjectURL(blob)
+        try {
+            const element = await loadLitecropImage(nextUrl)
+            const prevUrl = activeAsset.value?.objectUrl
+
+            activeAsset.value = {
+                element,
+                objectUrl: nextUrl,
+                naturalWidth: width,
+                naturalHeight: height,
+                fileName: state.fileName.value
+            }
+            revokeIfUnused(prevUrl)
+            state.naturalWidth.value = width
+            state.naturalHeight.value = height
+            return true
+        } catch {
+            URL.revokeObjectURL(nextUrl)
+            showToast(t('litecrop.toast.loadError'), 'error')
+            return false
+        }
+    }
 
     const pushHistorySnapshot = (blob: Blob) => {
         if (state.historyIndex.value < historySnapshots.length - 1) {
@@ -104,17 +142,7 @@ export const useLitecropImage = () => {
             state.isEstimating.value = true
             try {
                 const blob = await exportLitecropBlob(
-                    {
-                        canvasWidth: state.canvasWidth.value,
-                        canvasHeight: state.canvasHeight.value,
-                        bgType: state.bgType.value,
-                        bgColor: state.bgColor.value,
-                        image: currentImage,
-                        imgX: state.imgX.value,
-                        imgY: state.imgY.value,
-                        imgWidth: state.imgWidth.value,
-                        imgHeight: state.imgHeight.value
-                    },
+                    getRenderOptions(currentImage),
                     state.exportFormat.value,
                     state.exportQuality.value
                 )
@@ -139,6 +167,16 @@ export const useLitecropImage = () => {
         }
     }
 
+    const applyCenteredSize = (nextW: number, nextH: number) => {
+        const centerX = state.imgX.value + state.imgWidth.value / 2
+        const centerY = state.imgY.value + state.imgHeight.value / 2
+        state.imgWidth.value = nextW
+        state.imgHeight.value = nextH
+        state.imgX.value = Math.round(centerX - nextW / 2)
+        state.imgY.value = Math.round(centerY - nextH / 2)
+        scheduleSizeEstimate()
+    }
+
     const loadFile = async (file: File | Blob, source: 'load' | 'paste' = 'load') => {
         if (!import.meta.client) return
         if (!file || !file.type.startsWith('image/')) {
@@ -158,8 +196,7 @@ export const useLitecropImage = () => {
                 objectUrl: nextUrl,
                 naturalWidth: element.naturalWidth,
                 naturalHeight: element.naturalHeight,
-                fileName: resolvedName,
-                mimeType: file.type
+                fileName: resolvedName
             }
 
             originalAsset.value = asset
@@ -173,8 +210,6 @@ export const useLitecropImage = () => {
 
             state.naturalWidth.value = element.naturalWidth
             state.naturalHeight.value = element.naturalHeight
-            state.imgWidth.value = element.naturalWidth
-            state.imgHeight.value = element.naturalHeight
             state.fileName.value = resolvedName
             state.hasImage.value = true
             state.isModified.value = false
@@ -183,15 +218,7 @@ export const useLitecropImage = () => {
             state.cropRatioKey.value = 'free'
             state.zoomMultiplier.value = 1
 
-            if (state.matchImageSize.value) {
-                state.canvasWidth.value = element.naturalWidth
-                state.canvasHeight.value = element.naturalHeight
-                state.imgX.value = 0
-                state.imgY.value = 0
-            } else {
-                state.imgX.value = Math.round((state.canvasWidth.value - element.naturalWidth) / 2)
-                state.imgY.value = Math.round((state.canvasHeight.value - element.naturalHeight) / 2)
-            }
+            placeImageOnCanvas(element.naturalWidth, element.naturalHeight)
 
             historySnapshots = []
             state.historyIndex.value = -1
@@ -200,13 +227,8 @@ export const useLitecropImage = () => {
 
             scheduleSizeEstimate(true)
 
-            const toastKey = source === 'paste'
-                ? 'litecrop.toast.imagePasted'
-                : 'litecrop.toast.imageLoaded'
-            showToast(
-                t(toastKey, { width: element.naturalWidth, height: element.naturalHeight }),
-                'success'
-            )
+            const toastKey = source === 'paste' ? 'litecrop.toast.imagePasted' : 'litecrop.toast.imageLoaded'
+            showToast(t(toastKey, { width: element.naturalWidth, height: element.naturalHeight }), 'success')
         } catch {
             URL.revokeObjectURL(nextUrl)
             showToast(t('litecrop.toast.loadError'), 'error')
@@ -214,9 +236,7 @@ export const useLitecropImage = () => {
     }
 
     const applyCanvasDimensions = (width: number, height: number) => {
-        if (state.matchImageSize.value) {
-            state.matchImageSize.value = false
-        }
+        state.matchImageSize.value = false
         state.canvasWidth.value = clampLitecrop(
             Math.round(width) || LITECROP_MIN_CANVAS_SIZE,
             LITECROP_MIN_CANVAS_SIZE,
@@ -234,20 +254,13 @@ export const useLitecropImage = () => {
     const setMatchImageSize = (enabled: boolean) => {
         state.matchImageSize.value = enabled
         if (enabled && state.hasImage.value) {
-            state.canvasWidth.value = state.naturalWidth.value
-            state.canvasHeight.value = state.naturalHeight.value
-            state.imgWidth.value = state.naturalWidth.value
-            state.imgHeight.value = state.naturalHeight.value
-            state.imgX.value = 0
-            state.imgY.value = 0
+            placeImageOnCanvas(state.naturalWidth.value, state.naturalHeight.value)
             state.cropRect.value = null
             scheduleSizeEstimate()
-            showToast(
-                t('litecrop.toast.canvasMatched', {
-                    width: state.canvasWidth.value,
-                    height: state.canvasHeight.value
-                })
-            )
+            showToast(t('litecrop.toast.canvasMatched', {
+                width: state.canvasWidth.value,
+                height: state.canvasHeight.value
+            }))
         }
     }
 
@@ -305,54 +318,41 @@ export const useLitecropImage = () => {
         scheduleSizeEstimate()
     }
 
-    const setImageWidth = (rawWidth: number) => {
+    const setImageDimension = (axis: 'width' | 'height', rawValue: number) => {
         if (!state.hasImage.value) return
-        const nextW = Math.max(LITECROP_MIN_IMAGE_SIZE, Math.round(rawWidth) || 1)
-        if (state.lockAspect.value && state.naturalWidth.value > 0) {
-            const ratio = state.naturalHeight.value / state.naturalWidth.value
-            state.imgHeight.value = Math.max(LITECROP_MIN_IMAGE_SIZE, Math.round(nextW * ratio))
+        const nextValue = Math.max(LITECROP_MIN_IMAGE_SIZE, Math.round(rawValue) || 1)
+        const isWidth = axis === 'width'
+
+        if (state.lockAspect.value) {
+            const base = isWidth ? state.naturalWidth.value : state.naturalHeight.value
+            const other = isWidth ? state.naturalHeight.value : state.naturalWidth.value
+            if (base > 0) {
+                const scaled = Math.max(LITECROP_MIN_IMAGE_SIZE, Math.round(nextValue * (other / base)))
+                if (isWidth) state.imgHeight.value = scaled
+                else state.imgWidth.value = scaled
+            }
         }
-        state.imgWidth.value = nextW
+
+        if (isWidth) state.imgWidth.value = nextValue
+        else state.imgHeight.value = nextValue
         scheduleSizeEstimate()
     }
 
-    const setImageHeight = (rawHeight: number) => {
-        if (!state.hasImage.value) return
-        const nextH = Math.max(LITECROP_MIN_IMAGE_SIZE, Math.round(rawHeight) || 1)
-        if (state.lockAspect.value && state.naturalHeight.value > 0) {
-            const ratio = state.naturalWidth.value / state.naturalHeight.value
-            state.imgWidth.value = Math.max(LITECROP_MIN_IMAGE_SIZE, Math.round(nextH * ratio))
-        }
-        state.imgHeight.value = nextH
-        scheduleSizeEstimate()
-    }
+    const setImageWidth = (rawWidth: number) => setImageDimension('width', rawWidth)
+    const setImageHeight = (rawHeight: number) => setImageDimension('height', rawHeight)
 
     const setImageScalePercent = (percent: number) => {
         if (!state.hasImage.value || state.naturalWidth.value <= 0) return
         const factor = Math.max(0.05, percent / 100)
-        const centerX = state.imgX.value + state.imgWidth.value / 2
-        const centerY = state.imgY.value + state.imgHeight.value / 2
-
-        const nextW = Math.max(LITECROP_MIN_IMAGE_SIZE, Math.round(state.naturalWidth.value * factor))
-        const nextH = Math.max(LITECROP_MIN_IMAGE_SIZE, Math.round(state.naturalHeight.value * factor))
-
-        state.imgWidth.value = nextW
-        state.imgHeight.value = nextH
-        state.imgX.value = Math.round(centerX - nextW / 2)
-        state.imgY.value = Math.round(centerY - nextH / 2)
-        scheduleSizeEstimate()
+        applyCenteredSize(
+            Math.max(LITECROP_MIN_IMAGE_SIZE, Math.round(state.naturalWidth.value * factor)),
+            Math.max(LITECROP_MIN_IMAGE_SIZE, Math.round(state.naturalHeight.value * factor))
+        )
     }
 
     const resetImageScaleToNative = () => {
         if (!state.hasImage.value) return
-        const centerX = state.imgX.value + state.imgWidth.value / 2
-        const centerY = state.imgY.value + state.imgHeight.value / 2
-
-        state.imgWidth.value = state.naturalWidth.value
-        state.imgHeight.value = state.naturalHeight.value
-        state.imgX.value = Math.round(centerX - state.imgWidth.value / 2)
-        state.imgY.value = Math.round(centerY - state.imgHeight.value / 2)
-        scheduleSizeEstimate()
+        applyCenteredSize(state.naturalWidth.value, state.naturalHeight.value)
         showToast(t('litecrop.toast.sizeRestored'))
     }
 
@@ -397,7 +397,6 @@ export const useLitecropImage = () => {
             return
         }
 
-        let nextUrl = ''
         try {
             const blob = await createLitecropCroppedBlob(
                 activeAsset.value.element,
@@ -406,47 +405,22 @@ export const useLitecropImage = () => {
                 source.srcW,
                 source.srcH
             )
-            nextUrl = URL.createObjectURL(blob)
-            const element = await loadLitecropImage(nextUrl)
-            const prevUrl = activeAsset.value.objectUrl
+            const loaded = await setActiveAssetFromBlob(blob, source.srcW, source.srcH)
+            if (!loaded) return
 
-            activeAsset.value = {
-                element,
-                objectUrl: nextUrl,
-                naturalWidth: source.srcW,
-                naturalHeight: source.srcH,
-                fileName: state.fileName.value,
-                mimeType: 'image/png'
-            }
-            revokeIfUnused(prevUrl)
-
-            state.naturalWidth.value = source.srcW
-            state.naturalHeight.value = source.srcH
-
-            if (state.matchImageSize.value) {
-                state.canvasWidth.value = source.srcW
-                state.canvasHeight.value = source.srcH
-                state.imgWidth.value = source.srcW
-                state.imgHeight.value = source.srcH
-                state.imgX.value = 0
-                state.imgY.value = 0
-            } else {
-                state.imgWidth.value = source.interW
-                state.imgHeight.value = source.interH
-                state.imgX.value = Math.round(source.interLeft)
-                state.imgY.value = Math.round(source.interTop)
-            }
+            placeImageOnCanvas(source.srcW, source.srcH, {
+                x: source.interLeft,
+                y: source.interTop,
+                w: source.interW,
+                h: source.interH
+            })
 
             state.isModified.value = true
             setCropMode(false)
             pushHistorySnapshot(blob)
             scheduleSizeEstimate(true)
-            showToast(
-                t('litecrop.toast.cropped', { width: source.srcW, height: source.srcH }),
-                'success'
-            )
+            showToast(t('litecrop.toast.cropped', { width: source.srcW, height: source.srcH }), 'success')
         } catch {
-            if (nextUrl) URL.revokeObjectURL(nextUrl)
             showToast(t('litecrop.toast.loadError'), 'error')
         }
     }
@@ -454,62 +428,32 @@ export const useLitecropImage = () => {
     const transformImage = async (mode: LitecropTransformMode) => {
         if (!import.meta.client || !activeAsset.value) return
         const isRotation = mode === 'rotate-cw' || mode === 'rotate-ccw'
-        let nextUrl = ''
 
         try {
-            const { blob, width, height } = await createLitecropTransformedBlob(
-                activeAsset.value.element,
-                mode
-            )
-            nextUrl = URL.createObjectURL(blob)
-            const element = await loadLitecropImage(nextUrl)
-            const prevUrl = activeAsset.value.objectUrl
-
-            activeAsset.value = {
-                element,
-                objectUrl: nextUrl,
-                naturalWidth: width,
-                naturalHeight: height,
-                fileName: state.fileName.value,
-                mimeType: 'image/png'
-            }
-            revokeIfUnused(prevUrl)
-
-            state.naturalWidth.value = width
-            state.naturalHeight.value = height
+            const { blob, width, height } = await createLitecropTransformedBlob(activeAsset.value.element, mode)
+            const loaded = await setActiveAssetFromBlob(blob, width, height)
+            if (!loaded) return
 
             if (isRotation) {
-                if (state.matchImageSize.value) {
-                    state.canvasWidth.value = width
-                    state.canvasHeight.value = height
-                    state.imgWidth.value = width
-                    state.imgHeight.value = height
-                    state.imgX.value = 0
-                    state.imgY.value = 0
-                } else {
-                    const centerX = state.imgX.value + state.imgWidth.value / 2
-                    const centerY = state.imgY.value + state.imgHeight.value / 2
-                    const nextW = state.imgHeight.value
-                    const nextH = state.imgWidth.value
-                    state.imgWidth.value = nextW
-                    state.imgHeight.value = nextH
-                    state.imgX.value = Math.round(centerX - nextW / 2)
-                    state.imgY.value = Math.round(centerY - nextH / 2)
-                }
+                const nextW = state.imgHeight.value
+                const nextH = state.imgWidth.value
+                const centerX = state.imgX.value + state.imgWidth.value / 2
+                const centerY = state.imgY.value + state.imgHeight.value / 2
+
+                placeImageOnCanvas(width, height, {
+                    x: centerX - nextW / 2,
+                    y: centerY - nextH / 2,
+                    w: nextW,
+                    h: nextH
+                })
             }
 
             state.cropRect.value = null
             state.isModified.value = true
             pushHistorySnapshot(blob)
             scheduleSizeEstimate(true)
-
-            if (isRotation) {
-                showToast(t('litecrop.toast.rotated', { width, height }))
-            } else {
-                showToast(t('litecrop.toast.flipped'))
-            }
+            showToast(isRotation ? t('litecrop.toast.rotated', { width, height }) : t('litecrop.toast.flipped'))
         } catch {
-            if (nextUrl) URL.revokeObjectURL(nextUrl)
             showToast(t('litecrop.toast.loadError'), 'error')
         }
     }
@@ -519,38 +463,20 @@ export const useLitecropImage = () => {
         const snapshot = historySnapshots[index]
         if (!snapshot) return
 
-        const nextUrl = URL.createObjectURL(snapshot.blob)
-        try {
-            const element = await loadLitecropImage(nextUrl)
-            const prevUrl = activeAsset.value?.objectUrl
+        const loaded = await setActiveAssetFromBlob(snapshot.blob, snapshot.naturalWidth, snapshot.naturalHeight)
+        if (!loaded) return
 
-            activeAsset.value = {
-                element,
-                objectUrl: nextUrl,
-                naturalWidth: snapshot.naturalWidth,
-                naturalHeight: snapshot.naturalHeight,
-                fileName: state.fileName.value,
-                mimeType: snapshot.blob.type || 'image/png'
-            }
-            revokeIfUnused(prevUrl)
-
-            state.naturalWidth.value = snapshot.naturalWidth
-            state.naturalHeight.value = snapshot.naturalHeight
-            state.canvasWidth.value = snapshot.canvasWidth
-            state.canvasHeight.value = snapshot.canvasHeight
-            state.imgX.value = snapshot.imgX
-            state.imgY.value = snapshot.imgY
-            state.imgWidth.value = snapshot.imgWidth
-            state.imgHeight.value = snapshot.imgHeight
-            state.isModified.value = snapshot.isModified
-            state.historyIndex.value = index
-            setCropMode(false)
-            scheduleSizeEstimate(true)
-            showToast(t(toastKey))
-        } catch {
-            URL.revokeObjectURL(nextUrl)
-            showToast(t('litecrop.toast.loadError'), 'error')
-        }
+        state.canvasWidth.value = snapshot.canvasWidth
+        state.canvasHeight.value = snapshot.canvasHeight
+        state.imgX.value = snapshot.imgX
+        state.imgY.value = snapshot.imgY
+        state.imgWidth.value = snapshot.imgWidth
+        state.imgHeight.value = snapshot.imgHeight
+        state.isModified.value = snapshot.isModified
+        state.historyIndex.value = index
+        setCropMode(false)
+        scheduleSizeEstimate(true)
+        showToast(t(toastKey))
     }
 
     const undo = () => {
@@ -573,18 +499,7 @@ export const useLitecropImage = () => {
 
         state.naturalWidth.value = orig.naturalWidth
         state.naturalHeight.value = orig.naturalHeight
-        state.imgWidth.value = orig.naturalWidth
-        state.imgHeight.value = orig.naturalHeight
-
-        if (state.matchImageSize.value) {
-            state.canvasWidth.value = orig.naturalWidth
-            state.canvasHeight.value = orig.naturalHeight
-            state.imgX.value = 0
-            state.imgY.value = 0
-        } else {
-            state.imgX.value = Math.round((state.canvasWidth.value - orig.naturalWidth) / 2)
-            state.imgY.value = Math.round((state.canvasHeight.value - orig.naturalHeight) / 2)
-        }
+        placeImageOnCanvas(orig.naturalWidth, orig.naturalHeight)
 
         state.isModified.value = false
         setCropMode(false)
@@ -635,17 +550,7 @@ export const useLitecropImage = () => {
 
         try {
             const blob = await exportLitecropBlob(
-                {
-                    canvasWidth: state.canvasWidth.value,
-                    canvasHeight: state.canvasHeight.value,
-                    bgType: state.bgType.value,
-                    bgColor: state.bgColor.value,
-                    image: activeAsset.value.element,
-                    imgX: state.imgX.value,
-                    imgY: state.imgY.value,
-                    imgWidth: state.imgWidth.value,
-                    imgHeight: state.imgHeight.value
-                },
+                getRenderOptions(),
                 state.exportFormat.value,
                 state.exportQuality.value
             )
@@ -686,25 +591,8 @@ export const useLitecropImage = () => {
         }
 
         try {
-            const pngBlob = await exportLitecropBlob(
-                {
-                    canvasWidth: state.canvasWidth.value,
-                    canvasHeight: state.canvasHeight.value,
-                    bgType: state.bgType.value,
-                    bgColor: state.bgColor.value,
-                    image: activeAsset.value.element,
-                    imgX: state.imgX.value,
-                    imgY: state.imgY.value,
-                    imgWidth: state.imgWidth.value,
-                    imgHeight: state.imgHeight.value
-                },
-                'image/png',
-                100
-            )
-
-            await navigator.clipboard.write([
-                new ClipboardItem({ 'image/png': pngBlob })
-            ])
+            const pngBlob = await exportLitecropBlob(getRenderOptions(), 'image/png', 100)
+            await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob })])
 
             if (copiedTimer) clearTimeout(copiedTimer)
             state.copiedImage.value = true
@@ -721,7 +609,7 @@ export const useLitecropImage = () => {
 
     return {
         activeAsset,
-        originalAsset,
+        getRenderOptions,
         loadFile,
         applyCanvasDimensions,
         setMatchImageSize,

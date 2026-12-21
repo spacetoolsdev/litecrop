@@ -1,10 +1,3 @@
-import {
-    LITECROP_MAX_ZOOM_MULTIPLIER,
-    LITECROP_MIN_ZOOM_MULTIPLIER,
-    LITECROP_ZOOM_STEP
-} from '../utils/litecropConstants'
-import { calculateLitecropFitScale, clampLitecrop } from '../utils/litecropGeometry'
-
 export const useLitecropViewport = () => {
     const {
         canvasWidth,
@@ -41,9 +34,7 @@ export const useLitecropViewport = () => {
         onMounted(() => {
             if (typeof ResizeObserver === 'undefined') return
             observer = new ResizeObserver(measure)
-            if (workspaceRef.value) {
-                observer.observe(workspaceRef.value)
-            }
+            if (workspaceRef.value) observer.observe(workspaceRef.value)
             measure()
         })
 
@@ -61,39 +52,30 @@ export const useLitecropViewport = () => {
         })
 
         onBeforeUnmount(() => {
-            if (observer) {
-                observer.disconnect()
-                observer = null
-            }
+            observer?.disconnect()
+            observer = null
         })
     }
 
-    const zoomIn = () => {
+    const adjustZoom = (delta: number) => {
         zoomMultiplier.value = clampLitecrop(
-            Number((zoomMultiplier.value + LITECROP_ZOOM_STEP).toFixed(2)),
+            Number((zoomMultiplier.value + delta).toFixed(2)),
             LITECROP_MIN_ZOOM_MULTIPLIER,
             LITECROP_MAX_ZOOM_MULTIPLIER
         )
     }
 
-    const zoomOut = () => {
-        zoomMultiplier.value = clampLitecrop(
-            Number((zoomMultiplier.value - LITECROP_ZOOM_STEP).toFixed(2)),
-            LITECROP_MIN_ZOOM_MULTIPLIER,
-            LITECROP_MAX_ZOOM_MULTIPLIER
-        )
-    }
+    const zoomIn = () => adjustZoom(LITECROP_ZOOM_STEP)
+    const zoomOut = () => adjustZoom(-LITECROP_ZOOM_STEP)
 
     const resetZoom = () => {
         zoomMultiplier.value = 1
     }
 
     return {
-        fitScale,
         zoomMultiplier,
         viewScale,
         viewZoomPercent,
-        updateFitScale,
         observeWorkspace,
         zoomIn,
         zoomOut,
