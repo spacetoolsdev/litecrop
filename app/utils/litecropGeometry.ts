@@ -173,6 +173,47 @@ export const calculateLitecropTransformResize = (
     }
 }
 
+const fitSizeToRatio = (
+    rawW: number,
+    rawH: number,
+    maxW: number,
+    maxH: number,
+    ratio: number,
+    preferWidth: boolean,
+    minSize: number = LITECROP_MIN_CROP_SIZE
+): { w: number; h: number } => {
+    const safeMaxW = Math.max(0, maxW)
+    const safeMaxH = Math.max(0, maxH)
+    let w = 0
+    let h = 0
+
+    if (preferWidth) {
+        w = clampLitecrop(rawW, Math.min(minSize, safeMaxW), safeMaxW)
+        h = w / ratio
+    } else {
+        h = clampLitecrop(rawH, Math.min(minSize, safeMaxH), safeMaxH)
+        w = h * ratio
+    }
+
+    if (h > safeMaxH) {
+        h = safeMaxH
+        w = h * ratio
+    }
+    if (w > safeMaxW) {
+        w = safeMaxW
+        h = w / ratio
+    }
+
+    return { w, h }
+}
+
+export const rectToLitecropStyle = (rect: LitecropRect, scale: number) => ({
+    left: `${rect.x * scale}px`,
+    top: `${rect.y * scale}px`,
+    width: `${rect.w * scale}px`,
+    height: `${rect.h * scale}px`
+})
+
 export const calculateLitecropCropCreate = (
     startX: number,
     startY: number,
@@ -197,29 +238,10 @@ export const calculateLitecropCropCreate = (
     const dirY = clampedY >= startY ? 1 : -1
     const maxW = dirX > 0 ? bounds.right - startX : startX - bounds.left
     const maxH = dirY > 0 ? bounds.bottom - startY : startY - bounds.top
-
     const absW = Math.abs(clampedX - startX)
     const absH = Math.abs(clampedY - startY)
 
-    let w = 0
-    let h = 0
-
-    if (absW / ratio >= absH) {
-        w = Math.min(absW, maxW)
-        h = w / ratio
-    } else {
-        h = Math.min(absH, maxH)
-        w = h * ratio
-    }
-
-    if (h > maxH) {
-        h = maxH
-        w = h * ratio
-    }
-    if (w > maxW) {
-        w = maxW
-        h = w / ratio
-    }
+    const { w, h } = fitSizeToRatio(absW, absH, maxW, maxH, ratio, absW / ratio >= absH, 0)
 
     return {
         x: Math.round(dirX > 0 ? startX : startX - w),
@@ -245,18 +267,10 @@ export const calculateLitecropCropResize = (
         let right = orig.x + orig.w
         let bottom = orig.y + orig.h
 
-        if (handle.includes('w')) {
-            left = clampLitecrop(orig.x + dx, bounds.left, right - minSize)
-        }
-        if (handle.includes('e')) {
-            right = clampLitecrop(orig.x + orig.w + dx, left + minSize, bounds.right)
-        }
-        if (handle.includes('n')) {
-            top = clampLitecrop(orig.y + dy, bounds.top, bottom - minSize)
-        }
-        if (handle.includes('s')) {
-            bottom = clampLitecrop(orig.y + orig.h + dy, top + minSize, bounds.bottom)
-        }
+        if (handle.includes('w')) left = clampLitecrop(orig.x + dx, bounds.left, right - minSize)
+        if (handle.includes('e')) right = clampLitecrop(orig.x + orig.w + dx, left + minSize, bounds.right)
+        if (handle.includes('n')) top = clampLitecrop(orig.y + dy, bounds.top, bottom - minSize)
+        if (handle.includes('s')) bottom = clampLitecrop(orig.y + orig.h + dy, top + minSize, bounds.bottom)
 
         return {
             x: Math.round(left),
@@ -273,13 +287,7 @@ export const calculateLitecropCropResize = (
         const maxH = handle === 'n' ? anchorY - bounds.top : bounds.bottom - anchorY
         const maxW = Math.min(anchorX - bounds.left, bounds.right - anchorX) * 2
         const targetH = handle === 'n' ? orig.h - dy : orig.h + dy
-
-        let h = clampLitecrop(targetH, minSize, Math.max(minSize, maxH))
-        let w = h * ratio
-        if (w > maxW) {
-            w = maxW
-            h = w / ratio
-        }
+        const { w, h } = fitSizeToRatio(0, targetH, maxW, maxH, ratio, false, minSize)
 
         return {
             x: Math.round(clampLitecrop(anchorX - w / 2, bounds.left, bounds.right - w)),
@@ -295,13 +303,7 @@ export const calculateLitecropCropResize = (
         const maxW = handle === 'w' ? anchorX - bounds.left : bounds.right - anchorX
         const maxH = Math.min(anchorY - bounds.top, bounds.bottom - anchorY) * 2
         const targetW = handle === 'w' ? orig.w - dx : orig.w + dx
-
-        let w = clampLitecrop(targetW, minSize, Math.max(minSize, maxW))
-        let h = w / ratio
-        if (h > maxH) {
-            h = maxH
-            w = h * ratio
-        }
+        const { w, h } = fitSizeToRatio(targetW, 0, maxW, maxH, ratio, true, minSize)
 
         return {
             x: Math.round(handle === 'w' ? anchorX - w : anchorX),
@@ -317,26 +319,7 @@ export const calculateLitecropCropResize = (
     const maxH = handle.includes('n') ? anchorY - bounds.top : bounds.bottom - anchorY
     const rawW = orig.w + (handle.includes('e') ? dx : -dx)
     const rawH = orig.h + (handle.includes('s') ? dy : -dy)
-
-    let w = 0
-    let h = 0
-
-    if (Math.abs(dx) / ratio >= Math.abs(dy)) {
-        w = clampLitecrop(rawW, minSize, Math.max(minSize, maxW))
-        h = w / ratio
-    } else {
-        h = clampLitecrop(rawH, minSize, Math.max(minSize, maxH))
-        w = h * ratio
-    }
-
-    if (h > maxH) {
-        h = maxH
-        w = h * ratio
-    }
-    if (w > maxW) {
-        w = maxW
-        h = w / ratio
-    }
+    const { w, h } = fitSizeToRatio(rawW, rawH, maxW, maxH, ratio, Math.abs(dx) / ratio >= Math.abs(dy), minSize)
 
     return {
         x: Math.round(handle.includes('w') ? anchorX - w : anchorX),
@@ -364,25 +347,11 @@ export const fitCropRectToRatio = (
 
     const centerX = baseRect.x + baseRect.w / 2
     const centerY = baseRect.y + baseRect.h / 2
-
-    let w = baseRect.w
-    let h = w / ratio
-
-    if (h > bounds.height) {
-        h = bounds.height
-        w = h * ratio
-    }
-    if (w > bounds.width) {
-        w = bounds.width
-        h = w / ratio
-    }
-
-    const x = clampLitecrop(centerX - w / 2, bounds.left, bounds.right - w)
-    const y = clampLitecrop(centerY - h / 2, bounds.top, bounds.bottom - h)
+    const { w, h } = fitSizeToRatio(baseRect.w, baseRect.h, bounds.width, bounds.height, ratio, true, 0)
 
     return {
-        x: Math.round(x),
-        y: Math.round(y),
+        x: Math.round(clampLitecrop(centerX - w / 2, bounds.left, bounds.right - w)),
+        y: Math.round(clampLitecrop(centerY - h / 2, bounds.top, bounds.bottom - h)),
         w: Math.round(w),
         h: Math.round(h)
     }

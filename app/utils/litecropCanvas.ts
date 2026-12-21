@@ -4,7 +4,7 @@ import type {
     LitecropTransformMode
 } from '../types/litecrop'
 import {
-    LITECROP_EXPORT_FORMATS,
+    getLitecropFormatMeta,
     LITECROP_JPEG_FALLBACK_BG
 } from './litecropConstants'
 
@@ -54,6 +54,19 @@ export const canvasToLitecropBlob = (
     })
 }
 
+const createCanvasWithContext = (width: number, height: number) => {
+    const canvas = document.createElement('canvas')
+    canvas.width = width
+    canvas.height = height
+
+    const ctx = canvas.getContext('2d')
+    if (!ctx) throw new Error('Canvas context unavailable')
+
+    ctx.imageSmoothingEnabled = true
+    ctx.imageSmoothingQuality = 'high'
+    return { canvas, ctx }
+}
+
 export const renderLitecropCanvas = (
     canvas: HTMLCanvasElement,
     options: LitecropRenderOptions
@@ -63,11 +76,9 @@ export const renderLitecropCanvas = (
 
     ctx.clearRect(0, 0, options.canvasWidth, options.canvasHeight)
 
-    if (options.bgType === 'color') {
-        ctx.fillStyle = options.bgColor
-        ctx.fillRect(0, 0, options.canvasWidth, options.canvasHeight)
-    } else if (options.fallbackBgColor) {
-        ctx.fillStyle = options.fallbackBgColor
+    const bgFill = options.bgType === 'color' ? options.bgColor : options.fallbackBgColor
+    if (bgFill) {
+        ctx.fillStyle = bgFill
         ctx.fillRect(0, 0, options.canvasWidth, options.canvasHeight)
     }
 
@@ -91,18 +102,9 @@ export const createLitecropCroppedBlob = async (
     srcW: number,
     srcH: number
 ): Promise<Blob> => {
-    const cropCanvas = document.createElement('canvas')
-    cropCanvas.width = srcW
-    cropCanvas.height = srcH
-
-    const ctx = cropCanvas.getContext('2d')
-    if (!ctx) throw new Error('Canvas context unavailable')
-
-    ctx.imageSmoothingEnabled = true
-    ctx.imageSmoothingQuality = 'high'
+    const { canvas, ctx } = createCanvasWithContext(srcW, srcH)
     ctx.drawImage(image, srcX, srcY, srcW, srcH, 0, 0, srcW, srcH)
-
-    return canvasToLitecropBlob(cropCanvas, 'image/png')
+    return canvasToLitecropBlob(canvas, 'image/png')
 }
 
 export const createLitecropTransformedBlob = async (
@@ -112,18 +114,9 @@ export const createLitecropTransformedBlob = async (
     const isRotation = mode === 'rotate-cw' || mode === 'rotate-ccw'
     const outW = isRotation ? image.naturalHeight : image.naturalWidth
     const outH = isRotation ? image.naturalWidth : image.naturalHeight
+    const { canvas, ctx } = createCanvasWithContext(outW, outH)
 
-    const offscreen = document.createElement('canvas')
-    offscreen.width = outW
-    offscreen.height = outH
-
-    const ctx = offscreen.getContext('2d')
-    if (!ctx) throw new Error('Canvas context unavailable')
-
-    ctx.imageSmoothingEnabled = true
-    ctx.imageSmoothingQuality = 'high'
     ctx.translate(outW / 2, outH / 2)
-
     if (mode === 'rotate-cw') ctx.rotate(Math.PI / 2)
     if (mode === 'rotate-ccw') ctx.rotate(-Math.PI / 2)
     if (mode === 'flip-h') ctx.scale(-1, 1)
@@ -131,7 +124,7 @@ export const createLitecropTransformedBlob = async (
 
     ctx.drawImage(image, -image.naturalWidth / 2, -image.naturalHeight / 2)
 
-    const blob = await canvasToLitecropBlob(offscreen, 'image/png')
+    const blob = await canvasToLitecropBlob(canvas, 'image/png')
     return { blob, width: outW, height: outH }
 }
 
@@ -144,18 +137,16 @@ export const exportLitecropBlob = async (
     exportCanvas.width = options.canvasWidth
     exportCanvas.height = options.canvasHeight
 
-    const formatMeta = LITECROP_EXPORT_FORMATS.find(f => f.value === format)
-    const needsFallback = formatMeta ? !formatMeta.supportsTransparency : false
-
+    const formatMeta = getLitecropFormatMeta(format)
     renderLitecropCanvas(exportCanvas, {
         ...options,
-        fallbackBgColor: needsFallback ? LITECROP_JPEG_FALLBACK_BG : undefined
+        fallbackBgColor: formatMeta.supportsTransparency ? undefined : LITECROP_JPEG_FALLBACK_BG
     })
 
     return canvasToLitecropBlob(
         exportCanvas,
         format,
-        formatMeta?.supportsQuality ? qualityPercent : undefined
+        formatMeta.supportsQuality ? qualityPercent : undefined
     )
 }
 
@@ -165,8 +156,7 @@ export const buildLitecropFilename = (
     height: number,
     format: LitecropExportFormat
 ): string => {
-    const formatMeta = LITECROP_EXPORT_FORMATS.find(f => f.value === format)
-    const ext = formatMeta?.ext ?? 'png'
+    const ext = getLitecropFormatMeta(format).ext
     const base = originalName
         .replace(/\.[^/.]+$/, '')
         .trim()

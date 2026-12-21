@@ -1,6 +1,7 @@
 import type {
     LitecropCanvasPreset,
     LitecropCropRatioOption,
+    LitecropExportFormat,
     LitecropExportFormatOption
 } from '../types/litecrop'
 
@@ -63,13 +64,13 @@ export const LITECROP_CANVAS_PRESETS: LitecropCanvasPreset[] = [
 ]
 
 export const LITECROP_CROP_RATIOS: LitecropCropRatioOption[] = [
-    { key: 'free', label: '', labelKey: 'litecrop.crop.ratioFree', value: null },
-    { key: '1:1', label: '1:1', value: 1 },
-    { key: '4:5', label: '4:5', value: 4 / 5 },
-    { key: '16:9', label: '16:9', value: 16 / 9 },
-    { key: '9:16', label: '9:16', value: 9 / 16 },
-    { key: '4:3', label: '4:3', value: 4 / 3 },
-    { key: '3:2', label: '3:2', value: 3 / 2 }
+    { key: 'free', labelKey: 'litecrop.crop.ratioFree', value: null },
+    { key: '1:1', value: 1 },
+    { key: '4:5', value: 4 / 5 },
+    { key: '16:9', value: 16 / 9 },
+    { key: '9:16', value: 9 / 16 },
+    { key: '4:3', value: 4 / 3 },
+    { key: '3:2', value: 3 / 2 }
 ]
 
 export const LITECROP_EXPORT_FORMATS: LitecropExportFormatOption[] = [
@@ -87,7 +88,7 @@ export const LITECROP_EXPORT_FORMATS: LitecropExportFormatOption[] = [
         supportsTransparency: true,
         supportsQuality: true
     },
-    {
+        {
         value: 'image/jpeg',
         label: 'JPEG',
         ext: 'jpg',
@@ -95,3 +96,7 @@ export const LITECROP_EXPORT_FORMATS: LitecropExportFormatOption[] = [
         supportsQuality: true
     }
 ]
+
+export const getLitecropFormatMeta = (format: LitecropExportFormat): LitecropExportFormatOption => {
+    return LITECROP_EXPORT_FORMATS.find(item => item.value === format) ?? LITECROP_EXPORT_FORMATS[0]!
+}

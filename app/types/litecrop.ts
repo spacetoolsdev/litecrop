@@ -48,7 +48,6 @@ export interface LitecropImageAsset {
     naturalWidth: number
     naturalHeight: number
     fileName: string
-    mimeType: string
 }
 
 export interface LitecropCanvasPreset {
@@ -61,7 +60,6 @@ export interface LitecropCanvasPreset {
 
 export interface LitecropCropRatioOption {
     key: LitecropCropRatioKey
-    label: string
     labelKey?: string
     value: number | null
 }
