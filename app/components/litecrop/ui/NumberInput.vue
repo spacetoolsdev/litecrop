@@ -48,13 +48,12 @@ const onCommit = async (event: Event) => {
             {{ label }}
         </label>
         <div class="relative flex items-center">
-            <span v-if="prefix"
-                class="absolute left-2.5 text-[11px] font-mono text-app-text-secondary pointer-events-none">
+            <span v-if="prefix" class="absolute left-2.5 text-[11px] text-app-text-secondary pointer-events-none">
                 {{ prefix }}
             </span>
             <input :id="inputId" type="number" :disabled="disabled" :min="min" :max="max" :value="modelValue"
                 @input="onInput" @change="onCommit" @keydown.enter.prevent="onCommit" :class="[
-                    'litecrop-number-input w-full bg-code-editor border border-app-border focus:border-litecrop-brand rounded-md py-1.5 text-xs font-mono text-app-text outline-none transition-colors disabled:opacity-40',
+                    'litecrop-number-input h-8 w-full bg-code-editor border border-app-border focus:border-litecrop-brand rounded-md text-xs text-app-text outline-none transition-colors disabled:opacity-40',
                     prefix ? 'pl-7 pr-2' : 'px-2.5'
                 ]" />
         </div>
