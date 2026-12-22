@@ -34,13 +34,17 @@ useSchemaOrg([
     })
 ])
 
+const { view } = useLitecropState()
 useLitecropShortcuts()
 </script>
 
 <template>
     <main class="flex-1 min-h-0 w-full flex flex-col md:flex-row overflow-hidden">
-        <LitecropWorkspace />
-        <LitecropSidebar />
+        <LitecropStart v-if="view === 'start'" />
+        <template v-else>
+            <LitecropWorkspace />
+            <LitecropSidebar />
+        </template>
         <LitecropUiToast />
     </main>
 </template>
