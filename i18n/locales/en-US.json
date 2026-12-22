@@ -8,10 +8,41 @@
             "ogAlt": "Preview of Space Tools LiteCrop editing and cropping an image"
         },
         "header": {
+            "backToStart": "Sizes",
             "crop": "Crop",
             "loadImage": "Open",
             "export": "Export",
             "dimensionsLabel": "{width} x {height} px"
+        },
+        "start": {
+            "title": "Choose canvas size",
+            "subtitle": "Start with a ready-made format, a saved size, or open an image at its original size.",
+            "dropTitle": "Open, drop, or paste an image",
+            "dropSubtitle": "Opens directly at the file or screenshot's original size",
+            "dropActive": "Drop the image to open at original size",
+            "presetsTitle": "Preset sizes",
+            "originalTitle": "Original size",
+            "originalDesc": "Matches your image or screenshot",
+            "customTitle": "My sizes",
+            "newCustom": "New size",
+            "customEmpty": "Save dimensions you use often. They stay stored locally in this browser.",
+            "customCount": "{count} of {max}",
+            "modalCreateTitle": "New custom size",
+            "modalEditTitle": "Edit custom size",
+            "presetNameLabel": "Name",
+            "presetNamePlaceholder": "E.g. Blog cover, Hero banner...",
+            "savePreset": "Save size",
+            "updatePreset": "Update",
+            "cancel": "Cancel",
+            "preview": "Preview",
+            "presetNames": {
+                "square": "Square",
+                "portrait": "Portrait",
+                "story": "Story / Reels",
+                "landscape": "Landscape",
+                "og": "Open Graph",
+                "youtube": "YouTube"
+            }
         },
         "workspace": {
             "dropzoneTitle": "Click, drop an image, or paste a screenshot",
@@ -31,6 +62,13 @@
             "ratioFree": "Free"
         },
         "sidebar": {
+            "tabs": {
+                "canvas": "Canvas",
+                "edit": "Edit",
+                "export": "Export"
+            },
+            "customPresetsTitle": "My sizes",
+            "saveCurrentSize": "Save size",
             "canvasTitle": "Canvas",
             "matchOriginal": "Match original image size",
             "width": "Width (px)",
@@ -73,7 +111,8 @@
             "portrait": "Portrait 1080 x 1350",
             "story": "Story 1080 x 1920",
             "landscape": "Landscape 1920 x 1080",
-            "og": "Open Graph 1200 x 630"
+            "og": "Open Graph 1200 x 630",
+            "youtube": "YouTube 1280 x 720"
         },
         "toast": {
             "imageLoaded": "Image loaded ({width} x {height} px)",
@@ -92,7 +131,13 @@
             "redone": "Change redone",
             "exported": "Image exported as {format} ({size})",
             "copied": "PNG image copied to clipboard",
-            "copyError": "Your browser blocked direct image copying."
+            "copyError": "Your browser blocked direct image copying.",
+            "storageError": "Could not save in this browser.",
+            "presetInvalid": "Enter a valid name and dimensions.",
+            "presetSaved": "Custom size saved",
+            "presetUpdated": "Custom size updated",
+            "presetDeleted": "Size removed",
+            "presetLimit": "You reached the limit of {max} saved sizes."
         },
         "aria": {
             "logoHome": "Go to LiteCrop home",
@@ -118,7 +163,11 @@
             "cropTool": "Toggle crop mode (C key)",
             "clearImage": "Close current image",
             "resizeHandle": "Image resize handle ({handle})",
-            "cropHandle": "Crop resize handle ({handle})"
+            "cropHandle": "Crop resize handle ({handle})",
+            "backToStart": "Back to size selection",
+            "editPreset": "Edit size {name}",
+            "deletePreset": "Delete size {name}",
+            "closeModal": "Close modal"
         }
     }
 }

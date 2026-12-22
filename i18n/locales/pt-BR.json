@@ -8,10 +8,41 @@
             "ogAlt": "Prévia da ferramenta LiteCrop da Space Tools editando e recortando uma imagem"
         },
         "header": {
+            "backToStart": "Tamanhos",
             "crop": "Recortar",
             "loadImage": "Carregar",
             "export": "Exportar",
             "dimensionsLabel": "{width} x {height} px"
+        },
+        "start": {
+            "title": "Escolha o tamanho do canvas",
+            "subtitle": "Comece com um formato pronto, um tamanho salvo ou abra uma imagem no tamanho original.",
+            "dropTitle": "Abrir, arrastar ou colar uma imagem",
+            "dropSubtitle": "Abre direto no tamanho original do arquivo ou print",
+            "dropActive": "Solte a imagem para abrir no tamanho original",
+            "presetsTitle": "Tamanhos predefinidos",
+            "originalTitle": "Tamanho original",
+            "originalDesc": "Acompanha a imagem ou print",
+            "customTitle": "Meus tamanhos",
+            "newCustom": "Novo tamanho",
+            "customEmpty": "Salve medidas que você usa sempre. Elas ficam guardadas apenas neste navegador.",
+            "customCount": "{count} de {max}",
+            "modalCreateTitle": "Novo tamanho personalizado",
+            "modalEditTitle": "Editar tamanho personalizado",
+            "presetNameLabel": "Nome",
+            "presetNamePlaceholder": "Ex: Capa de blog, Banner topo...",
+            "savePreset": "Salvar tamanho",
+            "updatePreset": "Atualizar",
+            "cancel": "Cancelar",
+            "preview": "Prévia",
+            "presetNames": {
+                "square": "Quadrado",
+                "portrait": "Retrato",
+                "story": "Story / Reels",
+                "landscape": "Paisagem",
+                "og": "Open Graph",
+                "youtube": "YouTube"
+            }
         },
         "workspace": {
             "dropzoneTitle": "Clique, arraste uma imagem ou cole um print",
@@ -31,6 +62,13 @@
             "ratioFree": "Livre"
         },
         "sidebar": {
+            "tabs": {
+                "canvas": "Canvas",
+                "edit": "Editar",
+                "export": "Exportar"
+            },
+            "customPresetsTitle": "Meus tamanhos",
+            "saveCurrentSize": "Salvar tamanho",
             "canvasTitle": "Canvas",
             "matchOriginal": "Usar tamanho original da imagem",
             "width": "Largura (px)",
@@ -73,7 +111,8 @@
             "portrait": "Retrato 1080 x 1350",
             "story": "Story 1080 x 1920",
             "landscape": "Paisagem 1920 x 1080",
-            "og": "Open Graph 1200 x 630"
+            "og": "Open Graph 1200 x 630",
+            "youtube": "YouTube 1280 x 720"
         },
         "toast": {
             "imageLoaded": "Imagem carregada ({width} x {height} px)",
@@ -92,7 +131,13 @@
             "redone": "Alteração refeita",
             "exported": "Imagem exportada em {format} ({size})",
             "copied": "Imagem PNG copiada para a área de transferência",
-            "copyError": "Seu navegador bloqueou a cópia direta da imagem."
+            "copyError": "Seu navegador bloqueou a cópia direta da imagem.",
+            "storageError": "Não foi possível salvar no navegador.",
+            "presetInvalid": "Informe um nome e medidas válidas.",
+            "presetSaved": "Tamanho personalizado salvo",
+            "presetUpdated": "Tamanho personalizado atualizado",
+            "presetDeleted": "Tamanho removido",
+            "presetLimit": "Você atingiu o limite de {max} tamanhos salvos."
         },
         "aria": {
             "logoHome": "Ir para o início do LiteCrop",
@@ -118,7 +163,11 @@
             "cropTool": "Alternar modo de recorte (tecla C)",
             "clearImage": "Fechar imagem atual",
             "resizeHandle": "Alça para redimensionar imagem ({handle})",
-            "cropHandle": "Alça para ajustar recorte ({handle})"
+            "cropHandle": "Alça para ajustar recorte ({handle})",
+            "backToStart": "Voltar para a escolha de tamanhos",
+            "editPreset": "Editar tamanho {name}",
+            "deletePreset": "Excluir tamanho {name}",
+            "closeModal": "Fechar janela"
         }
     }
 }
