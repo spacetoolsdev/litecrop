@@ -1,6 +1,4 @@
 <script setup lang="ts">
-const { t } = useI18n()
-
 const {
     canvasWidth,
     canvasHeight,
@@ -17,9 +15,11 @@ const {
     scheduleSizeEstimate
 } = useLitecropImage()
 
+const { customPresets, canAddMorePresets } = useLitecropPresets()
+const isSaveModalOpen = ref(false)
+
 const onToggleMatchOriginal = (event: Event) => {
-    const target = event.target as HTMLInputElement
-    setMatchImageSize(target.checked)
+    setMatchImageSize((event.target as HTMLInputElement).checked)
 }
 
 const selectTransparentBg = () => {
@@ -46,15 +46,15 @@ const isCustomBg = computed(() => {
 const dimensionFields = computed(() => [
     {
         key: 'width',
-        label: t('litecrop.sidebar.width'),
-        prefix: t('litecrop.sidebar.widthPrefix'),
+        labelKey: 'litecrop.sidebar.width',
+        prefixKey: 'litecrop.sidebar.widthPrefix',
         value: canvasWidth.value,
         onCommit: (value: number) => applyCanvasDimensions(value, canvasHeight.value)
     },
     {
         key: 'height',
-        label: t('litecrop.sidebar.height'),
-        prefix: t('litecrop.sidebar.heightPrefix'),
+        labelKey: 'litecrop.sidebar.height',
+        prefixKey: 'litecrop.sidebar.heightPrefix',
         value: canvasHeight.value,
         onCommit: (value: number) => applyCanvasDimensions(canvasWidth.value, value)
     }
@@ -86,7 +86,7 @@ const bgSwatches = computed(() => [
 </script>
 
 <template>
-    <LitecropUiSidebarSection :title="$t('litecrop.sidebar.canvasTitle')">
+    <LitecropUiSidebarSection :title="$t('litecrop.sidebar.canvasTitle')" borderless>
         <template #actions>
             <LitecropUiButton variant="ghost" size="sm" square :title="$t('litecrop.aria.swapDimensions')"
                 :aria-label="$t('litecrop.aria.swapDimensions')" @click="swapCanvasDimensions">
@@ -104,8 +104,8 @@ const bgSwatches = computed(() => [
         </label>
 
         <div class="grid grid-cols-2 gap-2.5">
-            <LitecropUiNumberInput v-for="field in dimensionFields" :key="field.key" :label="field.label"
-                :prefix="field.prefix" :model-value="field.value" :min="LITECROP_MIN_CANVAS_SIZE"
+            <LitecropUiNumberInput v-for="field in dimensionFields" :key="field.key" :label="$t(field.labelKey)"
+                :prefix="$t(field.prefixKey)" :model-value="field.value" :min="LITECROP_MIN_CANVAS_SIZE"
                 :max="LITECROP_MAX_CANVAS_SIZE" @commit="field.onCommit" />
         </div>
 
@@ -113,9 +113,9 @@ const bgSwatches = computed(() => [
             <span class="block text-[11px] text-app-text-secondary">
                 {{ $t('litecrop.sidebar.presetsTitle') }}
             </span>
-            <div class="grid grid-cols-5 gap-1">
+            <div class="grid grid-cols-3 gap-1.5">
                 <LitecropUiButton v-for="preset in LITECROP_CANVAS_PRESETS" :key="preset.id" size="sm" block
-                    class="font-mono" :active="canvasWidth === preset.width && canvasHeight === preset.height"
+                    :active="canvasWidth === preset.width && canvasHeight === preset.height"
                     :title="$t(preset.labelKey)" :aria-label="$t(preset.labelKey)"
                     @click="applyCanvasPreset(preset.width, preset.height)">
                     {{ preset.ratioLabel }}
@@ -123,7 +123,33 @@ const bgSwatches = computed(() => [
             </div>
         </div>
 
-        <div class="flex items-center justify-between pt-1">
+        <div class="space-y-2 border-t border-app-border pt-3">
+            <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-app-text-secondary">
+                    {{ $t('litecrop.sidebar.customPresetsTitle') }}
+                </span>
+                <LitecropUiButton variant="outline" size="xs" :disabled="!canAddMorePresets"
+                    @click="isSaveModalOpen = true">
+                    <Icon name="tabler:plus" class="text-xs text-litecrop-brand" aria-hidden="true" />
+                    <span>{{ $t('litecrop.sidebar.saveCurrentSize') }}</span>
+                </LitecropUiButton>
+            </div>
+
+            <div v-if="customPresets.length > 0" class="flex flex-col gap-1.5">
+                <LitecropUiButton v-for="preset in customPresets" :key="preset.id" size="sm" block
+                    :active="canvasWidth === preset.width && canvasHeight === preset.height"
+                    @click="applyCanvasPreset(preset.width, preset.height)">
+                    <span class="flex w-full items-center justify-between gap-2 min-w-0">
+                        <span class="truncate">{{ preset.name }}</span>
+                        <span class="font-mono text-[10px] opacity-80 shrink-0">
+                            {{ $t('litecrop.header.dimensionsLabel', { width: preset.width, height: preset.height }) }}
+                        </span>
+                    </span>
+                </LitecropUiButton>
+            </div>
+        </div>
+
+        <div class="flex items-center justify-between border-t border-app-border pt-3">
             <span class="text-[11px] text-app-text-secondary">
                 {{ $t('litecrop.sidebar.background') }}
             </span>
@@ -148,5 +174,8 @@ const bgSwatches = computed(() => [
                 </label>
             </div>
         </div>
+
+        <LitecropUiCustomPresetModal :open="isSaveModalOpen" :initial-width="canvasWidth" :initial-height="canvasHeight"
+            @close="isSaveModalOpen = false" />
     </LitecropUiSidebarSection>
 </template>

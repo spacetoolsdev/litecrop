@@ -52,7 +52,7 @@ const transformActions: Array<{ mode: LitecropTransformMode; icon: string; label
             </kbd>
         </LitecropUiButton>
 
-        <div class="space-y-1.5">
+        <div v-if="cropMode" class="space-y-1.5">
             <span class="block text-[11px] text-app-text-secondary">
                 {{ $t('litecrop.crop.ratioTitle') }}
             </span>

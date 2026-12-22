@@ -51,7 +51,7 @@ const onScaleInput = (event: Event) => {
 </script>
 
 <template>
-    <LitecropUiSidebarSection :title="$t('litecrop.sidebar.imageTitle')">
+    <LitecropUiSidebarSection :title="$t('litecrop.sidebar.imageTitle')" borderless>
         <div class="grid grid-cols-3 gap-1.5">
             <LitecropUiButton v-for="action in fitActions" :key="action.key" size="sm" block :disabled="!hasImage"
                 @click="action.onClick">
@@ -69,7 +69,7 @@ const onScaleInput = (event: Event) => {
             <LitecropUiButton size="md" square :active="lockAspect" :disabled="!hasImage"
                 :title="$t('litecrop.aria.toggleLockAspect')" :aria-label="$t('litecrop.aria.toggleLockAspect')"
                 :aria-pressed="lockAspect" @click="lockAspect = !lockAspect">
-                <Icon :name="lockAspect ? 'tabler:link' : 'tabler:link-off'" class="text-sm" aria-hidden="true" />
+                <Icon :name="lockAspect ? 'tabler:link' : 'tabler:link-off'" class="text-lg" aria-hidden="true" />
             </LitecropUiButton>
 
             <LitecropUiNumberInput class="flex-1" :label="$t('litecrop.sidebar.height')"
