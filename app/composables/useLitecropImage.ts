@@ -208,6 +208,14 @@ export const useLitecropImage = () => {
                 URL.revokeObjectURL(prevActiveUrl)
             }
 
+            const wasStartView = state.view.value === 'start'
+            const hadImage = state.hasImage.value
+
+            if (wasStartView) {
+                state.matchImageSize.value = true
+                state.view.value = 'editor'
+            }
+
             state.naturalWidth.value = element.naturalWidth
             state.naturalHeight.value = element.naturalHeight
             state.fileName.value = resolvedName
@@ -219,6 +227,10 @@ export const useLitecropImage = () => {
             state.zoomMultiplier.value = 1
 
             placeImageOnCanvas(element.naturalWidth, element.naturalHeight)
+            if (!hadImage) {
+                state.activeSidebarTab.value = 'edit'
+            }
+
 
             historySnapshots = []
             state.historyIndex.value = -1
@@ -274,6 +286,19 @@ export const useLitecropImage = () => {
             state.imgY.value = Math.round((height - state.imgHeight.value) / 2)
         }
         scheduleSizeEstimate()
+    }
+
+    const openWithPreset = (width: number, height: number) => {
+        applyCanvasPreset(width, height)
+        state.view.value = 'editor'
+        state.activeSidebarTab.value = 'canvas'
+    }
+
+    const openWithOriginalSize = () => {
+        state.matchImageSize.value = true
+        state.cropRect.value = null
+        state.view.value = 'editor'
+        state.activeSidebarTab.value = 'canvas'
     }
 
     const swapCanvasDimensions = () => {
@@ -360,7 +385,9 @@ export const useLitecropImage = () => {
         if (active && !state.hasImage.value) return
         state.cropMode.value = active
         state.cropRect.value = null
+        if (active) state.activeSidebarTab.value = 'edit'
     }
+
 
     const setCropRatio = (key: LitecropCropRatioKey) => {
         state.cropRatioKey.value = key
@@ -544,7 +571,13 @@ export const useLitecropImage = () => {
         state.historyLength.value = 0
     }
 
+    const goToStart = () => {
+        clearImage()
+        state.view.value = 'start'
+        state.activeSidebarTab.value = 'canvas'
+    }
     const exportImage = async () => {
+
         if (!import.meta.client || !activeAsset.value || state.isExporting.value) return
         state.isExporting.value = true
 
@@ -614,6 +647,8 @@ export const useLitecropImage = () => {
         applyCanvasDimensions,
         setMatchImageSize,
         applyCanvasPreset,
+        openWithPreset,
+        openWithOriginalSize,
         swapCanvasDimensions,
         alignImage,
         fitImage,
@@ -629,6 +664,7 @@ export const useLitecropImage = () => {
         redo,
         restoreOriginal,
         clearImage,
+        goToStart,
         exportImage,
         copyImageToClipboard,
         scheduleSizeEstimate

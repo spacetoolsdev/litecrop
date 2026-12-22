@@ -17,6 +17,9 @@ export const useLitecropShortcuts = () => {
     } = useLitecropImage()
 
     const handlePaste = (event: ClipboardEvent) => {
+        const activeTag = document.activeElement?.tagName ?? ''
+        if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') return
+
         const clipboardData = event.clipboardData
         if (!clipboardData) return
 

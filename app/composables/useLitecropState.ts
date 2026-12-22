@@ -2,7 +2,9 @@ import type {
     LitecropBgType,
     LitecropCropRatioKey,
     LitecropExportFormat,
-    LitecropRect
+    LitecropRect,
+    LitecropSidebarTab,
+    LitecropView
 } from '../types/litecrop'
 
 export const useLitecropState = () => {
@@ -41,11 +43,12 @@ export const useLitecropState = () => {
     const isEstimating = useState<boolean>('litecrop-is-estimating', () => false)
     const isExporting = useState<boolean>('litecrop-is-exporting', () => false)
     const copiedImage = useState<boolean>('litecrop-copied-image', () => false)
-
     const historyIndex = useState<number>('litecrop-history-index', () => -1)
     const historyLength = useState<number>('litecrop-history-length', () => 0)
-
+    const view = useState<LitecropView>('litecrop-view', () => 'start')
+    const activeSidebarTab = useState<LitecropSidebarTab>('litecrop-sidebar-tab', () => 'canvas')
     const viewScale = computed(() => fitScale.value * zoomMultiplier.value)
+
     const viewZoomPercent = computed(() => Math.round(viewScale.value * 100))
 
     const currentScalePercent = computed(() => {
@@ -122,6 +125,8 @@ export const useLitecropState = () => {
         copiedImage,
         historyIndex,
         historyLength,
+        view,
+        activeSidebarTab,
         viewScale,
         viewZoomPercent,
         currentScalePercent,
