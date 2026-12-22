@@ -14,7 +14,7 @@ const {
     <div ref="dropdownRef" class="relative inline-block text-left" @mouseenter="openMenu" @mouseleave="closeMenu">
         <button type="button" @click="isOpen = !isOpen" :aria-label="$t('litecrop.aria.selectLanguage')"
             class="inline-flex h-9 items-center justify-center gap-1 px-2 rounded-md transition-colors duration-200 cursor-pointer select-none leading-none border border-app-border bg-app-bg hover:bg-app-card text-app-text">
-            <Icon name="tabler:world" class="text-lg shrink-0" aria-hidden="true" />
+            <Icon name="tabler:language" class="text-lg shrink-0" aria-hidden="true" />
             <Icon name="tabler:chevron-down"
                 :class="['text-sm shrink-0 transition-transform duration-200', isOpen ? 'rotate-180' : '']"
                 aria-hidden="true" />
