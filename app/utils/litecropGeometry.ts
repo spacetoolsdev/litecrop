@@ -417,3 +417,43 @@ export const calculateLitecropSourceRect = (
         interH: Math.round(interH)
     }
 }
+
+const greatestCommonDivisor = (a: number, b: number): number => {
+    let x = Math.abs(Math.round(a))
+    let y = Math.abs(Math.round(b))
+    while (y !== 0) {
+        const temp = y
+        y = x % y
+        x = temp
+    }
+    return x || 1
+}
+
+export const getLitecropRatioLabel = (width: number, height: number): string => {
+    const safeW = Math.max(1, Math.round(width))
+    const safeH = Math.max(1, Math.round(height))
+    const divisor = greatestCommonDivisor(safeW, safeH)
+    const ratioW = safeW / divisor
+    const ratioH = safeH / divisor
+
+    if (ratioW > 32 || ratioH > 32) {
+        return `${(safeW / safeH).toFixed(2)}:1`
+    }
+
+    return `${ratioW}:${ratioH}`
+}
+
+export const getLitecropPreviewBoxStyle = (
+    width: number,
+    height: number,
+    maxW = 56,
+    maxH = 40
+) => {
+    const safeW = Math.max(1, width)
+    const safeH = Math.max(1, height)
+    const scale = Math.min(maxW / safeW, maxH / safeH)
+    return {
+        width: `${Math.max(12, Math.round(safeW * scale))}px`,
+        height: `${Math.max(12, Math.round(safeH * scale))}px`
+    }
+}

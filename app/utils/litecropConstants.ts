@@ -25,6 +25,9 @@ export const LITECROP_DEFAULT_EXPORT_QUALITY = 92
 export const LITECROP_MAX_HISTORY_STEPS = 12
 export const LITECROP_JPEG_FALLBACK_BG = '#ffffff'
 
+export const LITECROP_CUSTOM_PRESETS_KEY = 'spacetools_litecrop_custom_sizes_v1'
+export const LITECROP_MAX_CUSTOM_PRESETS = 24
+
 export const LITECROP_CANVAS_PRESETS: LitecropCanvasPreset[] = [
     {
         id: 'square',
@@ -54,12 +57,19 @@ export const LITECROP_CANVAS_PRESETS: LitecropCanvasPreset[] = [
         width: 1920,
         height: 1080
     },
-    {
+        {
         id: 'og',
         labelKey: 'litecrop.presets.og',
         ratioLabel: 'OG',
         width: 1200,
         height: 630
+    },
+    {
+        id: 'youtube',
+        labelKey: 'litecrop.presets.youtube',
+        ratioLabel: 'YT',
+        width: 1280,
+        height: 720
     }
 ]
 

@@ -92,3 +92,14 @@ export interface LitecropToastState {
     message: string
     type: LitecropToastType
 }
+
+export type LitecropView = 'start' | 'editor'
+
+export type LitecropSidebarTab = 'canvas' | 'edit' | 'export'
+
+export interface LitecropCustomPreset {
+    id: string
+    name: string
+    width: number
+    height: number
+}
