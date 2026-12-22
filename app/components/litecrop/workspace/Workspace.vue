@@ -76,15 +76,15 @@ const onDrop = (event: DragEvent) => {
         </div>
 
         <div v-if="hasImage"
-            class="absolute bottom-3 left-3 z-30 flex items-center gap-1 rounded-lg border border-app-border bg-app-card/95 backdrop-blur p-1 shadow-lg">
+            class="absolute bottom-5 left-3 z-30 flex items-center gap-1 rounded-lg border border-app-border bg-app-card/95 backdrop-blur p-1 shadow-lg">
             <LitecropUiButton variant="ghost" size="sm" square
                 :disabled="zoomMultiplier <= LITECROP_MIN_ZOOM_MULTIPLIER" :aria-label="$t('litecrop.aria.zoomOut')"
                 :title="$t('litecrop.aria.zoomOut')" @click="zoomOut">
                 <Icon name="tabler:minus" class="text-sm" aria-hidden="true" />
             </LitecropUiButton>
 
-            <LitecropUiButton variant="ghost" size="sm" class="min-w-12 font-mono"
-                :aria-label="$t('litecrop.aria.zoomFit')" :title="$t('litecrop.aria.zoomFit')" @click="resetZoom">
+            <LitecropUiButton variant="ghost" size="sm" class="min-w-12" :aria-label="$t('litecrop.aria.zoomFit')"
+                :title="$t('litecrop.aria.zoomFit')" @click="resetZoom">
                 <span class="text-app-text">
                     {{ $t('litecrop.workspace.zoomLabel', { percent: viewZoomPercent }) }}
                 </span>
