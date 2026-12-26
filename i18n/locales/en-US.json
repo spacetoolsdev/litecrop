@@ -1,11 +1,11 @@
 {
     "litecrop": {
         "name": "LiteCrop",
-        "footer": "Space Tools. All rights reserved.",
+        "footer": "SpaceTools. All rights reserved.",
         "seo": {
             "title": "LiteCrop - Browser image cropper and canvas editor",
             "description": "Crop, resize, rotate, align, and export images and screenshots right in your browser as PNG, WebP, or JPEG without uploading files.",
-            "ogAlt": "Preview of Space Tools LiteCrop editing and cropping an image"
+            "ogAlt": "Preview of SpaceTools LiteCrop editing and cropping an image"
         },
         "header": {
             "backToStart": "Sizes",
@@ -143,7 +143,7 @@
             "logoHome": "Go to LiteCrop home",
             "selectLanguage": "Select language",
             "toggleTheme": "Toggle theme",
-            "backHome": "Back to Space Tools",
+            "backHome": "Back to SpaceTools",
             "githubRepo": "LiteCrop GitHub repository",
             "swapDimensions": "Swap canvas width and height",
             "toggleLockAspect": "Toggle aspect ratio lock",

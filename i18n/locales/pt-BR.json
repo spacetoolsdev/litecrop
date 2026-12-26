@@ -1,11 +1,11 @@
 {
     "litecrop": {
         "name": "LiteCrop",
-        "footer": "Space Tools. Todos os direitos reservados.",
+        "footer": "SpaceTools. Todos os direitos reservados.",
         "seo": {
             "title": "LiteCrop - Editor e recortador de imagens no navegador",
             "description": "Recorte, redimensione, gire, alinhe e exporte imagens e prints direto no navegador em PNG, WebP ou JPEG sem enviar arquivos para servidores.",
-            "ogAlt": "Prévia da ferramenta LiteCrop da Space Tools editando e recortando uma imagem"
+            "ogAlt": "Prévia da ferramenta LiteCrop da SpaceTools editando e recortando uma imagem"
         },
         "header": {
             "backToStart": "Tamanhos",
@@ -143,7 +143,7 @@
             "logoHome": "Ir para o início do LiteCrop",
             "selectLanguage": "Selecionar idioma",
             "toggleTheme": "Alternar tema",
-            "backHome": "Voltar para a Space Tools",
+            "backHome": "Voltar para a SpaceTools",
             "githubRepo": "Repositório do LiteCrop no GitHub",
             "swapDimensions": "Inverter largura e altura do canvas",
             "toggleLockAspect": "Alternar trava de proporção",
